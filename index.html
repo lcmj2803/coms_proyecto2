@@ -199,8 +199,8 @@ footer{display:flex;flex-wrap:wrap;gap:12px 24px;border-top:1px solid var(--line
     <span class="label">Bloques terminados</span>
     <a href="#b1"><span class="k">01</span><b>Generación</b><small>dataset propio · 7 clases</small></a>
     <a href="#b2"><span class="k">02</span><b>Detección y SNR</b><small>P<sub>fa</sub> 0.00987</small></a>
-    <a href="#b3"><span class="k">03</span><b>Cumulantes + RF</b><small>val 36.26 %</small></a>
-    <a href="#b5"><span class="k">04</span><b>CNN 1D</b><small>val 48.59 %</small></a>
+    <a href="#b3"><span class="k">03</span><b>Cumulantes + RF</b><small>val 46.18 %</small></a>
+    <a href="#b5"><span class="k">04</span><b>CNN 1D</b><small>val 58.90 %</small></a>
     <a href="#int"><span class="k">05</span><b>analizar()</b><small>detector → SNR → CNN</small></a>
   </nav>
   <nav class="grp" aria-label="Experimentos en test">
@@ -338,7 +338,8 @@ def constellation(mod):
   <details class="more">
     <summary>Más detalle</summary>
     <div class="in">
-      <p class="note">v1 (en <code>data/v1_-10dB/</code>): 56 000 train · 11 200 val, de −10 a 20 dB. Figuras: <code>01_generador</code>, celdas 5 y 15; <code>02_eda</code>.</p>
+      <p class="note">v1 (en <code>data/v1_-10dB/</code>): 56 000 train · 11 200 val, de −10 a 20 dB. Las figuras de <code>02_eda</code> ya son de v2.</p>
+      <p class="note">Modelos: los bloques de val (RF, CNN 1D, integración) muestran los modelos v2, entrenados solo de 0 a 20 dB. En test se compararon v1 y v2 (<code>results/v2_comparacion.json</code>). El sistema final es «CNN 2D v1 + veto de la CNN 1D v1», elegido con val v1 y un criterio fijado antes de ver test (<code>results/v2_seleccion_val.json</code>); las variantes con modelos v2 quedaron empatadas a menos de 1 punto. Por eso los bloques de test usan los modelos v1.</p>
     </div>
   </details>
 </section>
@@ -451,9 +452,9 @@ def estimar_snr_espectral(signal):
     <h2 id="h-b3">Cumulantes + Random Forest</h2>
   </div>
   <div class="facts">
-    <span class="fact">exactitud en val <b>36.26 %</b></span>
+    <span class="fact">exactitud en val <b>46.18 %</b></span>
     <span class="fact">200 árboles · 5 features</span>
-    <span class="fact">26–47 % de cada modulación cae en «ruido»</span>
+    <span class="fact">11–36 % de cada modulación cae en «ruido»</span>
   </div>
   <div class="body">
     <div class="col">
@@ -531,10 +532,10 @@ def estimar_snr_espectral(signal):
     <h2 id="h-b5">Clasificación con CNN 1D</h2>
   </div>
   <div class="facts">
-    <span class="fact">exactitud en val <b>48.59 %</b> (RF: 36.26 %)</span>
+    <span class="fact">exactitud en val <b>58.90 %</b> (RF: 46.18 %)</span>
     <span class="fact"><b>13 591</b> parámetros</span>
-    <span class="fact">mejor época 29 · sin sobreajuste</span>
-    <span class="fact">16QAM a ≥ 10 dB: recall <b>3.3 %</b></span>
+    <span class="fact">mejor época 30 · sin sobreajuste</span>
+    <span class="fact">16QAM a ≥ 10 dB: recall <b>1.0 %</b></span>
   </div>
   <div class="body">
     <div class="col">
@@ -593,24 +594,24 @@ def estimar_snr_espectral(signal):
       </div>
       <figure>
         <a class="img" href="figs/cnn/01_perdida_train_val.png"><img src="figs/cnn/01_perdida_train_val.png" alt="Curvas de pérdida de train y val de la CNN" loading="lazy"></a>
-        <figcaption>Pérdida de train y val: se aplanan juntas (meseta, no sobreajuste).</figcaption>
+        <figcaption>Pérdida de train y val: bajan juntas (sin sobreajuste) y la de val todavía baja en la época 30.</figcaption>
       </figure>
     </div>
     <div class="col">
       <figure>
         <a class="img" href="figs/cnn/03_exactitud_vs_esn0_val.png"><img src="figs/cnn/03_exactitud_vs_esn0_val.png" alt="Exactitud de la CNN contra Es/N0" loading="lazy"></a>
-        <figcaption>Exactitud contra E<sub>s</sub>/N<sub>0</sub> en val: 0.74 a 20 dB.</figcaption>
+        <figcaption>Exactitud contra E<sub>s</sub>/N<sub>0</sub> en val: 0.23 a 0 dB y 0.72 a 20 dB.</figcaption>
       </figure>
       <figure>
         <a class="img" href="figs/cnn/07_confusion_porcentajes_val_esn0_10mas.png"><img src="figs/cnn/07_confusion_porcentajes_val_esn0_10mas.png" alt="Matriz de confusión de la CNN a 10 dB o más" loading="lazy"></a>
-        <figcaption>Confusión a ≥ 10 dB: el 61 % de 16QAM se va a 64QAM.</figcaption>
+        <figcaption>Confusión a ≥ 10 dB: el 71 % de 16QAM se va a 64QAM y el 23 % a 16APSK.</figcaption>
       </figure>
     </div>
   </div>
   <details class="more">
     <summary>Más detalle</summary>
     <div class="in">
-      <p class="note">Entrada: muestras I/Q crudas; la red aprende sus propios filtros. Adam, lr 0.001, lote 64, 30 épocas; se guarda la mejor época por pérdida de val (época 29, val loss 1.2799). Meseta desde la época ~22.</p>
+      <p class="note">Entrada: muestras I/Q crudas; la red aprende sus propios filtros. Adam, lr 0.001, lote 64, 30 épocas; se guarda la mejor época por pérdida de val (época 30, val loss 0.9880). Desde la época ~16 la pérdida de val baja muy lento (1.04 → 0.99).</p>
     </div>
   </details>
 </section>
@@ -623,10 +624,10 @@ def estimar_snr_espectral(signal):
     <p class="small" style="margin:0">El detector manda; la CNN puede vetar. El RF queda fuera de la cadena, como comparación.</p>
   </div>
   <div class="facts">
-    <span class="fact">P<sub>fa</sub> en val <b>11 / 1600</b> = 0.69 %</span>
-    <span class="fact">ruido que sale como modulación: <b>10</b> → <b>0</b> con umbral 0.4</span>
-    <span class="fact">no detectadas: 2318 de 9600</span>
-    <span class="fact">error medio de SNR <b>0.506 dB</b></span>
+    <span class="fact">P<sub>fa</sub> en val <b>8 / 1100</b> = 0.73 %</span>
+    <span class="fact">ruido que sale como modulación: <b>3</b> → <b>1</b> con umbral 0.4</span>
+    <span class="fact">no detectadas: 380 de 6600</span>
+    <span class="fact">error medio de SNR <b>0.345 dB</b></span>
   </div>
   <div class="body">
     <div class="col">
@@ -681,13 +682,13 @@ def estimar_snr_espectral(signal):
     <div class="col">
       <figure>
         <a class="img" href="figs/integracion/exactitud_vs_esn0.png"><img src="figs/integracion/exactitud_vs_esn0.png" alt="Exactitud contra Es/N0 en val: CNN sola, detector más CNN, y detector más CNN con umbral 0.4" loading="lazy"></a>
-        <figcaption>Exactitud en val sobre las 9600 señales: CNN sola, detector + CNN y con umbral 0.4. El detector solo cuesta por debajo de ~4 dB.</figcaption>
+        <figcaption>Exactitud en val sobre las 6600 señales (0 a 20 dB): CNN sola, detector + CNN y con umbral 0.4. Desde 0 dB el detector casi no cuesta; el umbral sí.</figcaption>
       </figure>
-      <div class="chart" role="img" aria-label="Exactitud sobre las 9600 señales de val: CNN sola 40.93 %, detector más CNN 39.76 %">
+      <div class="chart" role="img" aria-label="Exactitud sobre las 6600 señales de val: CNN sola 52.12 %, detector más CNN 52.05 %">
         <h3>Exactitud sobre las señales de val</h3>
         <div class="bg">
-          <span class="cat">CNN sola</span><div class="bs"><div class="b" style="--c:var(--cnn1);--w:40.93" title="CNN sola: 40.93 %"><span></span>40.93 %</div></div>
-          <span class="cat">detector + CNN</span><div class="bs"><div class="b" style="--c:var(--cnn1);--w:39.76" title="Detector + CNN: 39.76 %"><span></span>39.76 %</div></div>
+          <span class="cat">CNN sola</span><div class="bs"><div class="b" style="--c:var(--cnn1);--w:52.12" title="CNN sola: 52.12 %"><span></span>52.12 %</div></div>
+          <span class="cat">detector + CNN</span><div class="bs"><div class="b" style="--c:var(--cnn1);--w:52.05" title="Detector + CNN: 52.05 %"><span></span>52.05 %</div></div>
         </div>
         <span class="axis">eje de 0 a 100 %</span>
       </div>
@@ -696,8 +697,8 @@ def estimar_snr_espectral(signal):
   <details class="more">
     <summary>Lecturas</summary>
     <div class="in">
-      <p class="note">Sin el ruido la exactitud es 40.93 % y no 48.59 %. De las 2318 señales que el detector calla, la CNN sola acertaba 112. El umbral 0.4 lleva a cero el ruido que sale como modulación, pero cuesta exactitud en todo el rango.</p>
-      <p class="note">El umbral no sale gratis: las señales detectadas a ≤ 0 dB tienen confianzas de 0.15 a 1.00 y las 11 falsas alarmas de 0.17 a 0.39. Las dos poblaciones se solapan, así que bajar la P<sub>fa</sub> con la confianza cuesta P<sub>d</sub>. Error medio de SNR calculado sobre 7279 filas.</p>
+      <p class="note">Sin el ruido la exactitud es 52.12 % y no 58.90 %. De las 380 señales que el detector calla, la CNN sola acertaba 5. El umbral 0.4 baja el ruido que sale como modulación de 3 a 1 (de 1100), pero cuesta exactitud en todo el rango.</p>
+      <p class="note">El umbral no sale gratis: las señales detectadas a 0 dB tienen confianzas de 0.16 a 1.00 y las 8 falsas alarmas de 0.21 a 0.40. Las dos poblaciones se solapan, así que bajar la P<sub>fa</sub> con la confianza cuesta P<sub>d</sub>. Error medio de SNR: 0.35 dB, calculado sobre 6185 filas.</p>
     </div>
   </details>
 </section>
@@ -733,7 +734,7 @@ def estimar_snr_espectral(signal):
     <div class="col">
       <figure>
         <a class="img" href="figs/comparacion_test/01_exactitud_vs_esn0_test.png"><img src="figs/comparacion_test/01_exactitud_vs_esn0_test.png" alt="Exactitud de RF y CNN contra Es/N0 en test" loading="lazy"></a>
-        <figcaption>Exactitud contra E<sub>s</sub>/N<sub>0</sub> en test. A 20 dB: RF 68.17 %, CNN 72.83 %; a −10 dB, los dos ≈ 4 %.</figcaption>
+        <figcaption>Exactitud contra E<sub>s</sub>/N<sub>0</sub> en test. A 20 dB: RF 68.17 %, CNN 72.83 %; a 0 dB, RF 13.0 % y CNN 24.7 %. Modelos v1; la figura muestra 0 a 20 dB.</figcaption>
       </figure>
       <figure>
         <a class="img" href="figs/comparacion_test/02_confusion_porcentajes_test.png"><img src="figs/comparacion_test/02_confusion_porcentajes_test.png" alt="Matrices de confusión de RF y CNN en test, en porcentajes" loading="lazy"></a>
@@ -1057,7 +1058,7 @@ def imagen_constelacion(obs, bins=N_BINS, rango=RANGO_IMAGEN):
       <p class="note">Imágenes 32 × 32 para train / val / test / ideal / exp6. Test: las mismas 11 200 observaciones del Exp. 4, con las filas en el mismo orden (<code>results/cnn2d_test.npz</code>). La época 3 se eligió mirando val; test no se había tocado.</p>
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>Val</th><th class="n">CNN 1D</th><th class="n">CNN 2D</th></tr></thead>
+          <thead><tr><th>Val v1 (modelos v1)</th><th class="n">CNN 1D</th><th class="n">CNN 2D</th></tr></thead>
           <tbody>
             <tr><td>Mejor época (pérdida val)</td><td class="n">29 (1.2799)</td><td class="n">3 (1.2753)</td></tr>
             <tr><td>Exactitud global</td><td class="n">48.59 %</td><td class="n">49.64 %</td></tr>

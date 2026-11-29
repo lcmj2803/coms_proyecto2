@@ -92,7 +92,7 @@ recibe una observación de 1024 muestras I/Q y responde, en cadena, cuatro
 preguntas: \emph{¿hay señal?}, \emph{¿con qué SNR?}, \emph{¿qué modulación?}
 y \emph{¿con cuánta confianza?} A diferencia de los conjuntos públicos de
 RadioML, generamos nuestro propio dataset (seis modulaciones más una clase
-de ruido, $\EsNo$ de $-10$ a $20$~dB, canal Rayleigh con CFO, fase y
+de ruido, $\EsNo$ de $0$ a $20$~dB en train y val y de $-10$ a $20$~dB en test, canal Rayleigh con CFO, fase y
 ganancia desconocidas). La detección usa un cociente de potencias
 dentro/fuera de banda cuyo umbral sale exacto de una distribución $F$; el
 mismo estadístico entrega el SNR con un error de 0.2--0.6~dB. Para
@@ -288,13 +288,15 @@ evalúa contra el segundo.
 \toprule
 Conjunto & Por pareja & Moduladas & Ruido & Total & Semilla \\
 \midrule
-train & 500 & 48\,000 & 8\,000 & 56\,000 & 1 \\
-val   & 100 &  9\,600 & 1\,600 & 11\,200 & 2 \\
+train v2 & 500 & 33\,000 & 5\,500 & 38\,500 & 1 \\
+val v2   & 100 &  6\,600 & 1\,100 &  7\,700 & 2 \\
+train v1 & 500 & 48\,000 & 8\,000 & 56\,000 & 1 \\
+val v1   & 100 &  9\,600 & 1\,600 & 11\,200 & 2 \\
 test  & 100 &  9\,600 & 1\,600 & 11\,200 & 3 \\
 \bottomrule
 \end{tabular}
 \caption{Una \emph{pareja} es (modulación, nivel de $\EsNo$): 6
-modulaciones $\times$ 16 niveles ($-10, -8, \dots, 20$ dB). La clase ruido
+modulaciones $\times$ 11 niveles ($0, 2, \dots, 20$ dB) en v2 y 16 niveles ($-10, -8, \dots, 20$ dB) en v1 y test. Las secciones de val usan v2 y sus modelos; las de test usan los modelos v1, que son los del sistema elegido (CNN 2D v1 + veto de la CNN 1D v1, con un criterio fijado sobre val v1 antes de ver test; las variantes v2 empataron a menos de 1 punto). La clase ruido
 tiene tantas observaciones como una modulación, así las 7 clases pesan lo
 mismo. Cada observación se guarda como \code{(2, 1024) float32}: una fila
 para I y otra para Q.}
@@ -458,7 +460,7 @@ parecen al ruido, y eso se ve en la matriz de confusión: entre el 26 y el
   \includegraphics[width=\linewidth]{clasificacion_01_exactitud_vs_esn0_val.png}
   \caption{Exactitud contra $\EsNo$ en val.}
 \end{subfigure}
-\caption{Random Forest: 36.26\,\% de exactitud en val.}
+\caption{Random Forest (v2): 46.18\,\% de exactitud en val.}
 \end{figure}
 
 % =====================================================================
@@ -507,17 +509,17 @@ guardando la época con menor pérdida de validación (la 29).
   \includegraphics[width=\linewidth]{cnn_03_exactitud_vs_esn0_val.png}
   \caption{Exactitud contra $\EsNo$ (val).}
 \end{subfigure}
-\caption{Las dos pérdidas se aplanan juntas desde la época $\sim$22: es
-una meseta, no sobreajuste. Exactitud en val: 48.59\,\% (74\,\% a 20 dB).}
+\caption{CNN 1D v2. Las dos pérdidas bajan juntas, sin sobreajuste; la de val todavía baja
+en la época 30. Exactitud en val: 58.90\,\% (72\,\% a 20 dB).}
 \end{figure}
 
 \subsection{El problema de 16QAM}
 
-A 10~dB o más, el 61\,\% de las 16QAM se clasifican como 64QAM y el recall
-de 16QAM es 3.3\,\% (figura~\ref{fig:cnnconf}). No es un problema de
-ruido: a 20~dB el recall es 0\,\%. La red no separa las dos QAM y resuelve
+A 10~dB o más, el 71\,\% de las 16QAM se clasifican como 64QAM y el recall
+de 16QAM es 1.0\,\% (figura~\ref{fig:cnnconf}, CNN 1D v2). No es un problema de
+ruido: a 20~dB el recall sigue en 1\,\%. La red no separa las dos QAM y resuelve
 el empate siempre hacia 64QAM. Por eso su 64QAM parece bueno, pero de cada
-100 veces que predice 64QAM a $\ge$10 dB, solo 45 aciertan.
+100 veces que predice 64QAM a $\ge$10 dB, solo 41 aciertan.
 
 \begin{figure}[H]
 \centering
@@ -576,24 +578,24 @@ def analizar(obs, cnn, umbral=None):
 \toprule
 Medición en val & Valor \\
 \midrule
-$\Pfa$ del detector (1600 de ruido) & 11/1600 = 0.69\,\% \\
-Ruido que sale como modulación, sin umbral / con umbral 0.4 & 10 / 0 \\
-Señales que el detector no ve & 2318 de 9600 \\
-Exactitud sobre señales: CNN sola / detector + CNN & 40.93\,\% / 39.76\,\% \\
-Error medio del SNR (7279 señales detectadas) & 0.506 dB \\
+$\Pfa$ del detector (1100 de ruido) & 8/1100 = 0.73\,\% \\
+Ruido que sale como modulación, sin umbral / con umbral 0.4 & 3 / 1 \\
+Señales que el detector no ve & 380 de 6600 \\
+Exactitud sobre señales: CNN sola / detector + CNN & 52.12\,\% / 52.05\,\% \\
+Error medio del SNR (6185 señales detectadas) & 0.345 dB \\
 \bottomrule
 \end{tabular}
-\caption{El sistema integrado en val.}
+\caption{El sistema integrado en val v2 (CNN 1D v2).}
 \end{table}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.8\linewidth]{integracion_exactitud_vs_esn0.png}
 \caption{Exactitud por $\EsNo$ (solo señales). Poner el detector delante
-casi no cuesta nada desde 4~dB. El umbral de confianza 0.4 elimina las
-falsas alarmas, pero cuesta exactitud en todo el rango: las señales
+casi no cuesta nada desde 0~dB. El umbral de confianza 0.4 baja el ruido
+que sale como modulación de 3 a 1, pero cuesta exactitud en todo el rango: las señales
 débiles detectadas tienen confianzas tan bajas como las falsas alarmas
-(0.17--0.39).}
+(0.21--0.40).}
 \end{figure}
 
 % =====================================================================
