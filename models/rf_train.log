@@ -1,0 +1,4 @@
+train (38500, 5) | features: ['abs_C20', 'abs_C40', 'C42', 'abs_C60', 'C63']
+val (7700, 5) | features: ['abs_C20', 'abs_C40', 'C42', 'abs_C60', 'C63']
+RF entrenado en 9.7 s | exactitud val 46.18%
+Guardado models/random_forest.joblib (recargado: predicciones idénticas)

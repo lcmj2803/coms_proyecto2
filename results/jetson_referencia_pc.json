@@ -1,0 +1,74 @@
+{
+  "info": {
+    "maquina": "x86_64",
+    "plataforma": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+    "python": "3.10.12",
+    "numpy": "2.2.6",
+    "torch": "2.14.1+cpu",
+    "cuda": false,
+    "torch_threads": 1,
+    "n_observaciones": 1120
+  },
+  "coincidencias": {
+    "cnn1d cpu": "1120 de 1120",
+    "cnn2d cpu": "1120 de 1120"
+  },
+  "exactitud": {
+    "cnn1d cpu": 0.48214285714285715,
+    "cnn2d cpu": 0.4857142857142857
+  },
+  "tiempos": {
+    "cnn1d cpu": {
+      "una a una": {
+        "n": 100,
+        "media_ms": 0.36176102978060953,
+        "mediana_ms": 0.328882502799388,
+        "p95_ms": 0.5994022016238886
+      },
+      "una a una, solo entrada": {
+        "n": 100,
+        "media_ms": 0.07853092938603368,
+        "mediana_ms": 0.06631399810430594,
+        "p95_ms": 0.14859404618619004
+      },
+      "una a una, solo red": {
+        "n": 100,
+        "media_ms": 0.28323010039457586,
+        "mediana_ms": 0.2608920003694948,
+        "p95_ms": 0.4565978022583294
+      },
+      "por lote": {
+        "n": 20,
+        "media_ms": 0.2071506240213239,
+        "mediana_ms": 0.20375238280223584,
+        "p95_ms": 0.23007070116278783
+      }
+    },
+    "cnn2d cpu": {
+      "una a una": {
+        "n": 100,
+        "media_ms": 1.0716837203653995,
+        "mediana_ms": 1.0085084977617953,
+        "p95_ms": 1.4836383023066444
+      },
+      "una a una, solo entrada": {
+        "n": 100,
+        "media_ms": 0.6426249901414849,
+        "mediana_ms": 0.6043019966455176,
+        "p95_ms": 0.9024257527926238
+      },
+      "una a una, solo red": {
+        "n": 100,
+        "media_ms": 0.4290587302239146,
+        "mediana_ms": 0.40012100362218916,
+        "p95_ms": 0.6309879001491936
+      },
+      "por lote": {
+        "n": 20,
+        "media_ms": 0.6687706482438216,
+        "mediana_ms": 0.664664171878826,
+        "p95_ms": 0.7592680171853772
+      }
+    }
+  }
+}

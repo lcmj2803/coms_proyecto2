@@ -1,0 +1,1097 @@
+% =====================================================================
+%  RadioML (versión propia) — Documentación del proyecto
+%  Comunicaciones II · Proyecto 2
+%  Compilar con pdfLaTeX (por defecto en Overleaf).
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Idioma y tipografía ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{microtype}
+
+% ---------- Página ----------
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{parskip}
+\setlength{\parskip}{0.55em}
+
+% ---------- Matemáticas, tablas, figuras ----------
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{graphicx}
+\graphicspath{{figs/}}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{subcaption}
+\usepackage[table]{xcolor}
+
+% ---------- Diagramas ----------
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+
+% ---------- Recuadros ----------
+\usepackage[most]{tcolorbox}
+\definecolor{acento}{HTML}{0B6E99}
+\definecolor{suave}{HTML}{E8F4FA}
+\definecolor{curso}{HTML}{8A5A00}
+\definecolor{cursofondo}{HTML}{FFF6E0}
+\newtcolorbox{idea}[1][]{colback=suave,colframe=acento,boxrule=0.6pt,
+  arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt,fonttitle=\bfseries,
+  title={#1}}
+\newtcolorbox{encurso}[1][]{colback=cursofondo,colframe=curso,boxrule=0.6pt,
+  arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt,fonttitle=\bfseries,
+  title={En curso#1}}
+
+% ---------- Código ----------
+\usepackage{listings}
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{acento}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{teal},
+  showstringspaces=false,
+  frame=single, rulecolor=\color{gray!50},
+  backgroundcolor=\color{gray!5},
+  breaklines=true, columns=fullflexible,
+  xleftmargin=4pt, xrightmargin=4pt,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {≈}{{$\approx$}}1
+           {→}{{$\rightarrow$}}1 {…}{{\ldots}}1
+}
+
+% ---------- Enlaces ----------
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% ---------- Atajos ----------
+\newcommand{\EsNo}{E_s/N_0}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\Pfa}{P_{\mathrm{fa}}}
+\newcommand{\Pd}{P_{d}}
+
+% =====================================================================
+\title{\textbf{RadioML}\\[4pt]
+  \large Monitoreo y clasificación automática de señales digitales\\[2pt]
+  \normalsize Comunicaciones II · Proyecto 2 · Documentación técnica}
+\author{Luis Carlos Meron \and Bryant Ojeda \and Jonathan Hayot}
+\date{Noviembre de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Este documento explica nuestra versión de \emph{RadioML}: un sistema que
+recibe una observación de 1024 muestras I/Q y responde, en cadena, cuatro
+preguntas: \emph{¿hay señal?}, \emph{¿con qué SNR?}, \emph{¿qué modulación?}
+y \emph{¿con cuánta confianza?} A diferencia de los conjuntos públicos de
+RadioML, generamos nuestro propio dataset (seis modulaciones más una clase
+de ruido, $\EsNo$ de $-10$ a $20$~dB, canal Rayleigh con CFO, fase y
+ganancia desconocidas). La detección usa un cociente de potencias
+dentro/fuera de banda cuyo umbral sale exacto de una distribución $F$; el
+mismo estadístico entrega el SNR con un error de 0.2--0.6~dB. Para
+clasificar comparamos un Random Forest sobre cumulantes (35.80\,\% de
+exactitud en test) con una CNN~1D sobre I/Q crudo (48.05\,\%). La CNN gana
+en 15 de 16 niveles de SNR y es diez veces más rápida por observación,
+pero confunde casi todo el 16QAM con 64QAM, incluso sin canal. El
+documento cuenta el porqué de cada decisión, lo que se midió y lo que
+sigue abierto.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{La idea en una página}
+% =====================================================================
+
+Un receptor de monitoreo escucha un trozo del espectro sin saber qué hay
+en él. Le llega una ráfaga de muestras complejas $y[n] = I[n] + jQ[n]$ y
+tiene que decir si alguien está transmitiendo, qué tan fuerte llega esa
+señal respecto al ruido y qué esquema de modulación usa. Eso se llama
+\emph{clasificación automática de modulaciones} (AMC).
+
+Nuestro sistema resuelve el problema con cuatro etapas en serie
+(figura~\ref{fig:cadena}). Cada etapa solo trabaja si la anterior la deja
+pasar, y cada una se validó por separado antes de unirlas.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=6mm and 5mm,
+  caja/.style={draw=acento, fill=suave, rounded corners=2pt, align=center,
+               minimum height=13mm, text width=24mm, font=\small},
+  dato/.style={draw=gray!60, rounded corners=2pt, align=center,
+               minimum height=9mm, text width=24mm, font=\footnotesize},
+  flecha/.style={-{Stealth[length=2.2mm]}, thick, acento}]
+  \node[dato] (in) {Observación I/Q\\$(2,\,1024)$};
+  \node[caja, right=of in] (det) {\textbf{Detector}\\¿hay señal?};
+  \node[caja, right=of det] (snr) {\textbf{SNR}\\del mismo $T$};
+  \node[caja, right=of snr] (cnn) {\textbf{CNN 1D}\\¿qué\\modulación?};
+  \node[caja, right=of cnn] (conf) {\textbf{Softmax}\\¿confianza?};
+  \draw[flecha] (in) -- (det);
+  \draw[flecha] (det) -- node[above,font=\scriptsize]{sí} (snr);
+  \draw[flecha] (snr) -- (cnn);
+  \draw[flecha] (cnn) -- (conf);
+  \node[dato, below=8mm of det] (ruido) {«ruido»\\(fin)};
+  \draw[flecha] (det) -- node[right,font=\scriptsize]{no} (ruido);
+  \node[dato, below=8mm of cnn] (rf) {Random Forest\\(cumulantes)\\comparación};
+  \draw[dashed, gray] (rf) -- (cnn);
+\end{tikzpicture}
+\caption{La cadena de nuestro sistema. El detector manda: si no ve
+energía, la CNN no se ejecuta. El Random Forest no está en la cadena; se
+entrenó como línea base para comparar.}
+\label{fig:cadena}
+\end{figure}
+
+\begin{idea}[Qué hace distinta a nuestra versión]
+\begin{itemize}\setlength\itemsep{2pt}
+  \item \textbf{Dataset propio.} «RadioML» también es el nombre de los
+    conjuntos públicos de DeepSig. No los usamos: generamos los nuestros
+    con \code{src/generator.py}, controlando cada parámetro del canal y
+    guardando el SNR \emph{real} de cada realización.
+  \item \textbf{Una clase «ruido».} El clasificador también puede decir
+    «aquí no hay nadie», además de elegir una modulación.
+  \item \textbf{Detección con umbral exacto.} El umbral no se ajusta a
+    mano: sale de la distribución $F$ del estadístico bajo ruido, para
+    una $\Pfa$ elegida de antemano (1\,\%).
+  \item \textbf{Base física frente a aprendizaje.} Comparamos rasgos
+    diseñados a mano (cumulantes) con rasgos aprendidos (CNN) sobre los
+    mismos datos, con las mismas métricas y midiendo el tiempo de cada uno.
+\end{itemize}
+\end{idea}
+
+\subsection*{Resultados en una tabla}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{lXX}
+\toprule
+Pregunta & Cómo se responde & Resultado principal \\
+\midrule
+¿Hay señal? & Cociente $T$ de potencias dentro/fuera de banda & $\Pfa$ medida 0.987\,\% (diseño: 1\,\%) \\
+¿Con qué SNR? & $\widehat{\EsNo} = 1.3516\,(T-1)$ & RMSE de 0.2--0.6 dB desde 0 dB \\
+¿Qué modulación? & CNN 1D sobre I/Q crudo & 48.05\,\% en test (RF: 35.80\,\%) \\
+¿Con qué confianza? & Softmax de la CNN & Sobreconfiada; falta calibrar \\
+\bottomrule
+\end{tabularx}
+\caption{Las cuatro preguntas y lo que medimos para cada una.}
+\end{table}
+
+% =====================================================================
+\section{Generación del dataset (Bloque 1)}
+\label{sec:dataset}
+% =====================================================================
+
+\subsection{Por qué generar nuestros propios datos}
+
+Un clasificador solo es tan bueno como los ejemplos con los que aprende.
+Si generamos los datos nosotros, sabemos exactamente qué modulación, qué
+SNR y qué canal tiene cada observación, y podemos crear después canales
+\emph{distintos} para medir si el modelo generaliza (Exp.~6). El precio
+es que el modelo aprende nuestro modelo del mundo, no el mundo; por eso
+el canal intenta imitar los efectos físicos reales en su orden real.
+
+\subsection{Del bit a la muestra}
+
+\paragraph{1. Constelación con $E_s = 1$.}
+Cada modulación es una tabla de $M$ puntos complejos. Todas se escalan
+para que la energía media por símbolo sea 1:
+\[
+  c_k \;\leftarrow\; \frac{c_k}{\sqrt{\tfrac{1}{M}\sum_{k} |c_k|^2}} .
+\]
+Sin esto el SNR de la etiqueta sería falso: una 16QAM con puntos en
+$\{\pm1,\pm3\}$ tiene $E_s = 10$, y una 64QAM, $E_s = 42$. Usamos BPSK,
+QPSK (rotada $45^\circ$), 8PSK, 16QAM, 64QAM y 16APSK (figura~\ref{fig:const}).
+
+\paragraph{2. Pulso RRC.}
+Los símbolos se sobremuestrean a $\mathrm{sps}=8$ muestras por símbolo y
+se filtran con un coseno alzado de raíz (RRC) con $\beta = 0.35$ y
+$\mathrm{span}=10$ símbolos. El receptor usa el mismo filtro (filtro
+acoplado): la cascada RRC\,$*$\,RRC es un coseno alzado, que vale cero en
+todos los instantes de muestreo menos uno, así que no queda interferencia
+entre símbolos (criterio de Nyquist). El ancho de banda ocupado es
+\[
+  |f| \le \frac{1+\beta}{2\,\mathrm{sps}} = \frac{1.35}{16} \approx 0.084
+  \ \text{ciclos/muestra},
+\]
+un dato que el detector usará después. Con 1024 muestras y 8 muestras por
+símbolo, cada observación lleva unos 128 símbolos. El instante de inicio
+se sortea al azar, para que la red no aprenda una alineación fija.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{generador_01_constelaciones.png}
+\caption{Las seis constelaciones, todas normalizadas a $E_s = 1$.}
+\label{fig:const}
+\end{figure}
+
+\subsection{El canal, en orden físico}
+
+Lo que le pasa a la señal se aplica en el mismo orden en que ocurre en
+la realidad: primero lo que sucede en el aire y después lo que agrega el
+receptor.
+\[
+  y[n] \;=\; A\Big[\, e^{\,j(2\pi\,\Delta f\, n + \phi)}\,\big(h * s\big)[n] \;+\; w[n] \Big],
+  \qquad w[n] \sim \mathcal{CN}(0,\,N_0=1).
+\]
+
+\begin{enumerate}\setlength\itemsep{2pt}
+  \item \textbf{Multitrayecto Rayleigh} ($h$): tres ecos con retardos
+    $(0,1,2)$ muestras y potencias medias $(0,-10,-20)$ dB. Cada eco es
+    un complejo gaussiano, constante durante la observación. La suma de
+    potencias medias es 1, así que \emph{en promedio} no cambia $E_s$,
+    pero cada realización sí: es el desvanecimiento.
+  \item \textbf{CFO y fase} ($\Delta f$, $\phi$): el oscilador del receptor
+    no coincide con el del transmisor. $\Delta f \sim U(\pm10^{-4})$
+    ciclos/muestra gira la constelación hasta
+    $2\pi\cdot10^{-4}\cdot1024 \approx 37^\circ$ dentro de una observación;
+    $\phi \sim U[0, 2\pi)$, porque el receptor no conoce la fase inicial.
+  \item \textbf{AWGN} ($w$): el ruido nace en el receptor, por eso va
+    \emph{después} del desvanecimiento. Se fija $N_0 = 1$ y se escala la
+    señal: $E_s = 10^{\EsNo/10}$.
+  \item \textbf{Ganancia} ($A$): $\log_{10}A \sim U(-1, 1)$, es decir $A$
+    entre 0.1 y 10 con la misma probabilidad por década. Multiplica señal
+    y ruido por igual, así que no cambia el SNR, pero sí impide que un
+    clasificador use la potencia absoluta como pista.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{generador_02_etapas_canal_16qam.png}
+\caption{16QAM a la salida del filtro acoplado, etapa por etapa: limpia,
+tras el multitrayecto, tras CFO y fase, y tras el AWGN a 20 dB.}
+\label{fig:etapas}
+\end{figure}
+
+\begin{idea}[El SNR de la etiqueta no es el SNR que llega]
+Con desvanecimiento, el SNR instantáneo de una observación puede caer más
+de 10~dB por debajo del nominal. Por eso cada observación guarda dos
+números: \code{snr\_db} (lo que pedimos, la etiqueta) y
+\code{snr\_inst\_db} (lo que realmente llegó). El estimador de SNR se
+evalúa contra el segundo.
+\end{idea}
+
+\subsection{Los conjuntos}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrrrl}
+\toprule
+Conjunto & Por pareja & Moduladas & Ruido & Total & Semilla \\
+\midrule
+train & 500 & 48\,000 & 8\,000 & 56\,000 & 1 \\
+val   & 100 &  9\,600 & 1\,600 & 11\,200 & 2 \\
+test  & 100 &  9\,600 & 1\,600 & 11\,200 & 3 \\
+\bottomrule
+\end{tabular}
+\caption{Una \emph{pareja} es (modulación, nivel de $\EsNo$): 6
+modulaciones $\times$ 16 niveles ($-10, -8, \dots, 20$ dB). La clase ruido
+tiene tantas observaciones como una modulación, así las 7 clases pesan lo
+mismo. Cada observación se guarda como \code{(2, 1024) float32}: una fila
+para I y otra para Q.}
+\label{tab:conjuntos}
+\end{table}
+
+Decisiones que vale la pena justificar:
+\begin{itemize}\setlength\itemsep{2pt}
+  \item \textbf{Semillas distintas por conjunto}, en lugar de generar un
+    bloque y partirlo. Así test son señales que el modelo nunca pudo ver.
+    Lo verificamos con una huella SHA-256 de cada observación: 0
+    duplicados dentro de cada conjunto y 0 entre conjuntos.
+  \item \textbf{Mismo perfil de canal en train, val y test.} Val y test
+    miden lo mismo que se entrenó; la generalización a un canal distinto
+    se mide aparte (Exp.~6).
+  \item \textbf{Ruido con \code{NaN}} en SNR, CFO y fase: «0~dB» sería
+    una señal real; \code{NaN} dice «no aplica».
+  \item \textbf{Sin normalizar al guardar.} El receptor real recibe la
+    señal con $A$ desconocida; la normalización es parte del sistema, no
+    del dataset.
+\end{itemize}
+
+% =====================================================================
+\section{Detección y estimación de SNR (Bloque 2)}
+\label{sec:deteccion}
+% =====================================================================
+
+\subsection{El estadístico $T$}
+
+La señal ocupa $|f| \le 0.084$; el ruido blanco ocupa todo el espectro.
+Entonces, si comparamos la potencia \emph{dentro} de la banda con la
+potencia \emph{fuera} de ella, tenemos una medida de cuánta señal hay que
+no depende de la ganancia $A$ (figura~\ref{fig:banda}):
+\[
+  T \;=\; \frac{\dfrac{1}{K_{\mathrm{in}}}\displaystyle\sum_{|f_k|\le 0.084} \frac{|Y_k|^2}{N}}
+               {\dfrac{1}{K_{\mathrm{out}}}\displaystyle\sum_{|f_k| > 0.1} \frac{|Y_k|^2}{N}},
+  \qquad N = 1024,\; K_{\mathrm{in}} = 173,\; K_{\mathrm{out}} = 819.
+\]
+La franja entre 0.084 y 0.1 se descarta como margen de guarda.
+$A$ multiplica numerador y denominador por $A^2$, así que se cancela.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{deteccion_04_banda_ocupada_train.png}
+\caption{Espectro de una QPSK a 20 dB. Verde: banda ideal del RRC
+(numerador de $T$). Gris: región fuera de banda (denominador). La franja
+blanca es el margen de guarda.}
+\label{fig:banda}
+\end{figure}
+
+\subsection{El umbral sale de la teoría}
+
+Bajo ruido puro, cada $|Y_k|^2/N$ es una variable exponencial de media
+$N_0$ (la suma de dos gaussianas al cuadrado: $\chi^2$ con 2 grados de
+libertad). Un promedio de $K$ exponenciales independientes es una
+$\chi^2_{2K}/2K$, y el cociente de dos de ellas es, por definición, una
+distribución $F$:
+\[
+  T \,\big|\, \text{ruido} \;\sim\; F(2K_{\mathrm{in}},\, 2K_{\mathrm{out}}) = F(346,\,1638).
+\]
+Para una $\Pfa = 1$\,\% basta tomar el cuantil 0.99:
+\[
+  \gamma = F^{-1}_{346,\,1638}(0.99) = 1.208, \qquad
+  \text{«hay señal»} \iff T > \gamma .
+\]
+Lo comprobamos con 100\,000 observaciones de ruido: 987 superaron el
+umbral, $\Pfa = 0.987$\,\% (figura~\ref{fig:det}, izquierda).
+
+\subsection{El mismo $T$ da el SNR}
+
+Si hay señal, el numerador tiene ruido más señal. Por Parseval, la
+potencia de la señal por muestra, $P_s$, se reparte en los $K_{\mathrm{in}}$
+bins de la banda, y cada bin recibe $N P_s / K_{\mathrm{in}}$. Con $N_0 = 1$:
+\[
+  T \approx 1 + \frac{N\,P_s}{K_{\mathrm{in}}}
+  \;\;\Longrightarrow\;\;
+  P_s = \frac{K_{\mathrm{in}}}{N}(T-1)
+  \;\;\Longrightarrow\;\;
+  \widehat{\EsNo} = \mathrm{sps}\cdot P_s = \frac{8\cdot173}{1024}(T-1) = 1.3516\,(T-1).
+\]
+Este estimador no necesita saber la modulación, que todavía no conocemos
+en ese punto de la cadena. Lo comparamos con el estimador clásico M2M4,
+que usa los momentos de orden 2 y 4,
+$\hat S = \sqrt{(2M_2^2 - M_4)/(2-k_a)}$, $\hat N = M_2 - \hat S$, y que
+sí depende de la curtosis $k_a$ de la constelación.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\linewidth}
+  \includegraphics[width=\linewidth]{deteccion_06_T_ruido_histograma_vs_teoria.png}
+  \caption{$T$ bajo ruido frente a $F(346,1638)$.}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}
+  \includegraphics[width=\linewidth]{deteccion_07_pd_vs_esn0_val.png}
+  \caption{Exp.~1: $\Pd$ contra $\EsNo$ nominal (val).}
+\end{subfigure}
+\caption{El histograma coincide con la teoría, de ahí sale $\gamma$. La
+$\Pd$ vale 0.77 a 0~dB y 0.98 a 10~dB; sube despacio por el
+desvanecimiento Rayleigh, que a veces hunde el SNR real.}
+\label{fig:det}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{deteccion_14_espectral_vs_m2m4_rmse.png}
+\caption{RMSE del SNR estimado contra \code{snr\_inst\_db}. El estimador
+espectral queda en 0.2--0.6~dB desde 0~dB; M2M4 llega a 9~dB de RMSE en
+QAM y APSK, porque supone una muestra por símbolo y una curtosis que a
+ciegas no conoce. En la cadena va el espectral.}
+\end{figure}
+
+% =====================================================================
+\section{Clasificador base: cumulantes y Random Forest (Bloques 3--4)}
+\label{sec:rf}
+% =====================================================================
+
+\subsection{Por qué cumulantes}
+
+El ruido gaussiano tiene una propiedad útil: todos sus cumulantes de orden
+mayor que 2 valen cero. Las constelaciones, en cambio, tienen cumulantes
+de orden 4 y 6 característicos. Así, los cumulantes de alto orden
+«atraviesan» el ruido y miran la forma de la constelación. Con
+$M_{pq} = \mathbb{E}\big[z^{p-q}(z^*)^{q}\big]$:
+\[
+  C_{20} = M_{20},\quad
+  C_{21} = M_{21},\quad
+  C_{40} = M_{40} - 3M_{20}^2,\quad
+  C_{42} = M_{42} - |M_{20}|^2 - 2M_{21}^2,
+\]
+y $C_{60}$, $C_{63}$ de forma análoga. Antes se centra la observación y se
+normaliza a potencia 1, para que $A$ no importe. Los rasgos son
+$|C_{20}|$, $|C_{40}|$, $C_{42}$, $|C_{60}|$ y $C_{63}$; $C_{21}$ queda fuera
+porque tras normalizar vale siempre 1. El clasificador es un Random
+Forest de 200 árboles (profundidad máxima 20, al menos 2 muestras por
+hoja).
+
+\subsection{Por qué falla a bajo SNR}
+
+Al normalizar por la potencia \emph{total}, señal más ruido, la parte de
+señal queda escalada por $S/(S+N)$, y los cumulantes de orden 4 se encogen
+por $\big(S/(S+N)\big)^2$. El punto clave es que aquí el SNR que importa
+es el \emph{por muestra}, que con $\mathrm{sps}=8$ es ocho veces menor que
+$\EsNo$:
+\[
+  \EsNo = 2\text{ dB}
+  \;\Rightarrow\; \frac{S}{N}\Big|_{\text{muestra}} = \frac{1.58}{8} = 0.20
+  \;\Rightarrow\; \Big(\frac{0.20}{1.20}\Big)^2 \approx 0.03 .
+\]
+Los cumulantes de cualquier modulación quedan al 3\,\% de su valor, casi
+iguales a los del ruido. Por debajo de unos 2~dB todas las clases se
+parecen al ruido, y eso se ve en la matriz de confusión: entre el 26 y el
+47\,\% de cada modulación cae en «ruido».
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\linewidth}
+  \includegraphics[width=\linewidth]{clasificacion_03_confusion_porcentajes_val.png}
+  \caption{Exp.~2: matriz de confusión en val (\%).}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}
+  \includegraphics[width=\linewidth]{clasificacion_01_exactitud_vs_esn0_val.png}
+  \caption{Exactitud contra $\EsNo$ en val.}
+\end{subfigure}
+\caption{Random Forest: 36.26\,\% de exactitud en val.}
+\end{figure}
+
+% =====================================================================
+\section{Clasificador avanzado: CNN 1D (Bloque 5)}
+\label{sec:cnn}
+% =====================================================================
+
+\subsection{La red}
+
+En lugar de decidir nosotros qué rasgos mirar, la CNN recibe las muestras
+I/Q crudas (2 canales $\times$ 1024) y aprende sus propios filtros. Antes
+de entrar, cada observación se centra y se normaliza a potencia 1, igual
+que en el Random Forest.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llrr}
+\toprule
+Capa & Configuración & Salida & Parámetros \\
+\midrule
+Conv1d + ReLU + MaxPool & 16 filtros, $k=7$ & $(16, 512)$ & 240 \\
+Conv1d + ReLU + MaxPool & 32 filtros, $k=5$ & $(32, 256)$ & 2\,592 \\
+Conv1d + ReLU & 64 filtros, $k=5$ & $(64, 256)$ & 10\,304 \\
+AdaptiveAvgPool1d & promedio en el tiempo & $(64, 1)$ & 0 \\
+Linear & 64 $\to$ 7 clases & $(7)$ & 455 \\
+\midrule
+\multicolumn{3}{l}{Total} & \textbf{13\,591} \\
+\bottomrule
+\end{tabular}
+\caption{Arquitectura de \code{ModulationCNN} (\code{src/models.py}).}
+\end{table}
+
+El promedio temporal final hace que la red no dependa de \emph{dónde}
+aparece un patrón dentro de la observación, solo de \emph{si} aparece. Se
+entrenó con Adam (tasa 0.001), entropía cruzada, lotes de 64 y 30 épocas,
+guardando la época con menor pérdida de validación (la 29).
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\linewidth}
+  \includegraphics[width=\linewidth]{cnn_01_perdida_train_val.png}
+  \caption{Pérdida de train y val.}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}
+  \includegraphics[width=\linewidth]{cnn_03_exactitud_vs_esn0_val.png}
+  \caption{Exactitud contra $\EsNo$ (val).}
+\end{subfigure}
+\caption{Las dos pérdidas se aplanan juntas desde la época $\sim$22: es
+una meseta, no sobreajuste. Exactitud en val: 48.59\,\% (74\,\% a 20 dB).}
+\end{figure}
+
+\subsection{El problema de 16QAM}
+
+A 10~dB o más, el 61\,\% de las 16QAM se clasifican como 64QAM y el recall
+de 16QAM es 3.3\,\% (figura~\ref{fig:cnnconf}). No es un problema de
+ruido: a 20~dB el recall es 0\,\%. La red no separa las dos QAM y resuelve
+el empate siempre hacia 64QAM. Por eso su 64QAM parece bueno, pero de cada
+100 veces que predice 64QAM a $\ge$10 dB, solo 45 aciertan.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{cnn_07_confusion_porcentajes_val_esn0_10mas.png}
+\caption{Confusión de la CNN en val con $\EsNo \ge 10$ dB.}
+\label{fig:cnnconf}
+\end{figure}
+
+% =====================================================================
+\section{El sistema completo: \texttt{analizar()}}
+\label{sec:integracion}
+% =====================================================================
+
+La función \code{analizar(obs, cnn, umbral=None)} de \code{src/pipeline.py}
+encadena todo y devuelve
+\code{Resultado(hay\_senal, snr\_db, clase, confianza)}. Dos reglas
+deciden cuando las etapas no coinciden:
+
+\begin{itemize}\setlength\itemsep{2pt}
+  \item \textbf{El detector manda.} Si $T \le \gamma$, la respuesta es
+    «ruido» y la CNN ni se ejecuta.
+  \item \textbf{La CNN puede vetar.} Si el detector vio energía pero la
+    red elige «ruido», \code{hay\_senal} pasa a \code{False}. Esta regla
+    solo convierte \emph{sí} en \emph{no}, así que la $\Pfa$ del sistema
+    nunca supera la del detector.
+\end{itemize}
+
+Opcionalmente, con un \code{umbral} de confianza, una modulación elegida
+con poca seguridad sale como «desconocida».
+
+\begin{lstlisting}
+def analizar(obs, cnn, umbral=None):
+    complejo = iq_a_complejo(obs)
+    hay_senal = bool(detectar_senal(complejo))
+    if not hay_senal:                       # el detector manda
+        return Resultado(False, None, "ruido", None)
+
+    snr_db = medir_snr(complejo)            # del mismo T del detector
+    lote = normalize_iq_batch(np.asarray(obs)[None, ...])
+    with torch.no_grad():
+        proba = torch.softmax(cnn(torch.from_numpy(lote)), dim=1)[0]
+    indice = int(torch.argmax(proba))
+    clase, confianza = CLASSES[indice], float(proba[indice])
+
+    if clase == "ruido":                    # la CNN veta
+        hay_senal, snr_db = False, None
+    elif umbral is not None and confianza < umbral:
+        clase = DESCONOCIDA
+    return Resultado(hay_senal, snr_db, clase, confianza)
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lr}
+\toprule
+Medición en val & Valor \\
+\midrule
+$\Pfa$ del detector (1600 de ruido) & 11/1600 = 0.69\,\% \\
+Ruido que sale como modulación, sin umbral / con umbral 0.4 & 10 / 0 \\
+Señales que el detector no ve & 2318 de 9600 \\
+Exactitud sobre señales: CNN sola / detector + CNN & 40.93\,\% / 39.76\,\% \\
+Error medio del SNR (7279 señales detectadas) & 0.506 dB \\
+\bottomrule
+\end{tabular}
+\caption{El sistema integrado en val.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{integracion_exactitud_vs_esn0.png}
+\caption{Exactitud por $\EsNo$ (solo señales). Poner el detector delante
+casi no cuesta nada desde 4~dB. El umbral de confianza 0.4 elimina las
+falsas alarmas, pero cuesta exactitud en todo el rango: las señales
+débiles detectadas tienen confianzas tan bajas como las falsas alarmas
+(0.17--0.39).}
+\end{figure}
+
+% =====================================================================
+\section{Experimentos sobre test}
+\label{sec:experimentos}
+% =====================================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{lX l}
+\toprule
+Exp. & Qué mide & Estado \\
+\midrule
+1 & $\Pd$ contra SNR y $\Pfa$ medida del detector & Hecho (sección~\ref{sec:deteccion}) \\
+2 / 3 & Matrices de confusión del RF y de la CNN (val) & Hecho (secciones~\ref{sec:rf} y \ref{sec:cnn}) \\
+4 & RF frente a CNN en test: métricas y tiempo & Hecho \\
+5 & Robustez: exactitud contra SNR por modulación & Hecho \\
+6 & Generalización a canales no vistos y a GNU Radio & Hecho \\
+Desafío & Señales desconocidas: señal, SNR, modulación, confianza & Pendiente \\
+\bottomrule
+\end{tabularx}
+\caption{Plan de experimentos.}
+\end{table}
+
+\subsection{Exp.~4: Random Forest frente a CNN}
+
+Primera evaluación sobre \code{data/test}; no se reentrena nada.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Clase & Recall RF & Recall CNN \\
+\midrule
+BPSK   & 64.62\,\% & \textbf{69.75\,\%} \\
+QPSK   & 25.62\,\% & \textbf{47.38\,\%} \\
+8PSK   & 25.81\,\% & \textbf{44.44\,\%} \\
+16QAM  & \textbf{15.50\,\%} & 2.31\,\% \\
+64QAM  & 15.25\,\% & \textbf{51.94\,\%} \\
+16APSK & 25.56\,\% & \textbf{27.38\,\%} \\
+ruido  & 78.25\,\% & \textbf{93.19\,\%} \\
+\midrule
+Exactitud global & 35.80\,\% & \textbf{48.05\,\%} \\
+F1 macro & 0.35 & \textbf{0.44} \\
+\bottomrule
+\end{tabular}
+\caption{Exp.~4 en test (1600 observaciones por clase). La CNN gana en 15
+de los 16 niveles de $\EsNo$. 16QAM es la única clase en que gana el RF.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{comparacion_test_01_exactitud_vs_esn0_test.png}\\[4pt]
+\includegraphics[width=\linewidth]{comparacion_test_02_confusion_porcentajes_test.png}
+\caption{Arriba: exactitud contra $\EsNo$ en test. Abajo: matrices de
+confusión (\% por fila), RF a la izquierda y CNN a la derecha.}
+\end{figure}
+
+\paragraph{Tiempo de ejecución.}
+Medido en un Ryzen 7 5700U con un solo hilo.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llrr}
+\toprule
+Modelo & Modo & Media (ms/obs) & p95 (ms) \\
+\midrule
+Random Forest & una a una & 6.871 & 7.366 \\
+CNN 1D & una a una & \textbf{0.693} & 0.844 \\
+Random Forest & lote de 256 & 0.252 & 0.266 \\
+CNN 1D & lote de 256 & \textbf{0.215} & 0.282 \\
+\bottomrule
+\end{tabular}
+\caption{Una a una, el RF es diez veces más lento, pero no por los
+cumulantes (0.26 ms), sino por el costo fijo de \code{predict} de
+scikit-learn al recorrer 200 árboles (6.67 ms). En lote, ese costo se
+reparte y los dos quedan parejos.}
+\end{table}
+
+\subsection{Exp.~5: robustez por modulación}
+
+Cada curva de exactitud contra SNR se resume en el $\EsNo$ al que cruza
+el 50\,\%.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Modulación & Cruce 50\,\% RF & Cruce 50\,\% CNN \\
+\midrule
+BPSK   & $-0.46$ dB & $-1.71$ dB \\
+QPSK   & 14.00 dB & \textbf{6.56 dB} \\
+8PSK   & 13.50 dB & \textbf{7.33 dB} \\
+16APSK & 13.43 dB & 11.73 dB \\
+64QAM  & no lo cruza & 2.67 dB$^{*}$ \\
+16QAM  & no lo cruza & no lo cruza \\
+\bottomrule
+\end{tabular}
+\caption{Con 100 muestras por punto, la exactitud tiene $\pm5$ puntos de
+incertidumbre cerca del 50\,\%, y cada cruce se mueve $\approx\pm1$ dB.
+Solo las ventajas en QPSK y 8PSK ($\approx$\,6--7 dB) son claras.
+$^{*}$El 64QAM de la CNN parece bueno porque se queda con todo el 16QAM.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{robustez_01_accuracy_por_modulacion.png}
+\caption{Exp.~5: exactitud contra $\EsNo$ por modulación.}
+\end{figure}
+
+\subsection{Exp.~6: generalización a canales no vistos}
+
+Los mismos modelos, sin reentrenar, frente a tres conjuntos nuevos de 11\,200
+observaciones cada uno:
+\textbf{ideal} (sin multitrayecto ni CFO), \textbf{exp6} (multitrayecto
+fuerte: retardos $(0,2,4)$ muestras con $(0,-3,-6)$ dB, dispersión
+rms $\approx 0.18\,T$ frente a $\approx0.04\,T$ en train; CFO hasta
+$3\cdot10^{-4}$) y \textbf{GNU Radio} (otro transmisor, con el canal de ideal).
+
+\paragraph{El set de GNU Radio.} \code{radioml\_tx.grc} usa el
+\emph{Constellation Modulator} (sps = 8, $\beta = 0.35$) con la constelación
+tomada de \code{src/generator.py}, un \emph{Multiply Const} para fijar
+$\EsNo$ y el \emph{Channel Model} para el ruido. Se genera en modo No GUI,
+con la modulación, el $\EsNo$, la semilla y el largo como argumentos de
+línea de comandos. \code{generar\_gnuradio.py} lo corre una vez por pareja
+(modulación, $\EsNo$), cada vez en un proceso nuevo, y corta la salida en
+observaciones de 1024 muestras con fase de muestreo al azar.
+
+GNU Radio deja la potencia \emph{por muestra} igual a la de la constelación;
+nuestro generador fija la energía \emph{por símbolo}. Por eso el
+\emph{Multiply Const} vale $\sqrt{10^{\EsNo/10}/8}$. Sin ruido, QPSK, 64QAM y
+16APSK dan $E_s = 0.998 \pm 0.004$: el factor $1/\sqrt{8}$ no depende de la
+constelación. En el set completo, el estimador espectral queda a $-0.06$ a
+$-0.02$ dB del nominal entre 10 y 20 dB (desviación $\approx 0.25$ dB; el
+99.8\,\% de las observaciones dentro de $\pm1$ dB).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Canal & $N$ & RF & CNN \\
+\midrule
+ideal & 9600 & 34.03\,\% & 45.35\,\% \\
+el de train (test) & 9600 & 28.73\,\% & 40.53\,\% \\
+exp6 (fuerte) & 9600 & 23.90\,\% & 36.36\,\% \\
+exp6 con $|\Delta f|\le10^{-4}$ & 3168 & 27.34\,\% & 35.70\,\% \\
+GNU Radio & 9600 & 34.59\,\% & 46.98\,\% \\
+\bottomrule
+\end{tabular}
+\caption{Exactitud solo sobre señales moduladas. Los dos modelos pierden
+unos 5 puntos con el canal fuerte y ganan unos 5 sin canal. Con el
+transmisor de GNU Radio quedan igual que en ideal.}
+\end{table}
+
+\textbf{Cambiar de transmisor no cuesta exactitud.} Otro filtro RRC, otro
+generador de ruido y otra forma de sortear los símbolos dan casi lo mismo
+que ideal, el canal más parecido (+0.6 puntos en RF, +1.6 en la CNN). Lo
+que sí cuesta es el canal. El recall de ruido tampoco cambia (CNN 93.4\,\%).
+
+Dos lecturas más, todavía como hipótesis:
+\begin{itemize}\setlength\itemsep{2pt}
+  \item Al limitar el CFO de exp6 al rango de train, la CNN no mejora
+    (36.36 $\to$ 35.70\,\%) y el RF sí (23.90 $\to$ 27.34\,\%). Para la CNN,
+    la caída parece venir del multitrayecto y no del CFO.
+  \item El colapso 16QAM $\to$ 64QAM aparece también en el canal
+    \emph{ideal} (63\,\% a $\ge$10 dB, con recall de 16QAM de 3.3\,\%) y
+    con GNU Radio (391 de 600 a 64QAM, 27 aciertos). Por lo tanto, no lo
+    causa ni el canal ni el generador.
+\end{itemize}
+
+% =====================================================================
+\section{Trabajo en curso}
+% =====================================================================
+
+\subsection{CNN 2D sobre la constelación}
+
+\begin{encurso}[: medida en val y en test; falta corregir el sobreajuste]
+La CNN 1D ve muestras en el tiempo; la diferencia entre 16QAM y 64QAM es
+una rejilla en el plano I/Q. La idea es entregarle a una red 2D la
+constelación ya recuperada.
+\end{encurso}
+
+Cada observación pasa por (\code{src/constelacion.py}):
+\begin{enumerate}\setlength\itemsep{2pt}
+  \item filtro acoplado RRC;
+  \item fase de muestreo de máxima energía (118 símbolos);
+  \item normalización RMS;
+  \item estimación del CFO con la línea espectral de $s^M$ y corrección
+    del CFO y de la fase (si no aparece línea, no se corrige: mejor nada
+    que un CFO falso);
+  \item histograma 2D de $32\times32$ píxeles en $[-1.5,\,1.5]^2$.
+\end{enumerate}
+Ya están generadas las imágenes de train, val, test, ideal y exp6
+(0.5 a 0.7 ms por observación: 0.46 a 0.54 ms al generar los cinco
+conjuntos y 0.72 ms de media al cronometrar una a una en test; la
+diferencia es variación entre corridas de la misma CPU).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{cnn2d_01_imagenes_por_clase.png}
+\caption{Imágenes de $32\times32$ en train a 20~dB (8 observaciones
+sumadas por clase). 16QAM ya muestra su rejilla de $4\times4$; 64QAM
+todavía no muestra la suya.}
+\end{figure}
+
+\paragraph{La red.} \code{ModulationCNN2D} (\code{src/models.py}): tres
+convoluciones $3\times3$ (16, 32 y 64 mapas, con \emph{max pooling} tras
+las dos primeras) y una capa lineal de $64\cdot8\cdot8 = 4096$ entradas a
+7 clases; 51\,975 parámetros, 28\,679 en la lineal. A diferencia de la
+CNN 1D, no hay promedio global al final: en la constelación, la
+\emph{posición} de cada mancha es la información. Se entrenó con el mismo
+protocolo que la CNN 1D (Adam, $10^{-3}$, lotes de 64, 30 épocas, época
+elegida por pérdida de val), con la imagen en porcentaje de símbolos por
+píxel.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Val & CNN 1D & CNN 2D \\
+\midrule
+Mejor época (pérdida val) & 29 (1.2799) & 3 (1.2753) \\
+Exactitud global & 48.59\,\% & 49.64\,\% \\
+Señales a 20 dB & 73.7\,\% & 92.0\,\% \\
+Recall 16QAM, $\EsNo \ge 10$ dB & 3.3\,\% & 71.8\,\% \\
+Recall 64QAM, $\EsNo \ge 10$ dB & 77.2\,\% & 57.0\,\% \\
+Recall ruido & 94.6\,\% & 68.3\,\% \\
+\bottomrule
+\end{tabular}
+\caption{CNN 1D frente a CNN 2D en val.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{cnn2d_02_curvas_entrenamiento.png}
+\caption{Entrenamiento de la CNN 2D. La pérdida de val es mínima en la
+época 3 y luego sube: sobreajuste.}
+\end{figure}
+
+Tres lecturas:
+\begin{itemize}\setlength\itemsep{2pt}
+  \item \textbf{El colapso de 16QAM era de la representación.} Con la
+    constelación recuperada, el recall de 16QAM pasa de 3.3 a 71.8\,\%
+    (89\,\% a 20 dB); de 600 con $\ge$10 dB, solo 74 van a 64QAM.
+  \item \textbf{El global casi no cambia} porque la red 2D gana a SNR alto
+    y pierde en la clase ruido. Hipótesis: el histograma del ruido se
+    parece al de una señal a bajo SNR, y la red 2D no ve la forma del
+    espectro.
+  \item \textbf{Sobreajuste desde la época 4} (train 1.27 $\to$ 0.71,
+    val 1.28 $\to$ 2.17). La capa lineal grande memoriza; la CNN 1D, con
+    13\,591 parámetros y promedio global, no sobreajustó. Falta probar
+    \emph{dropout} o una lineal más pequeña.
+\end{itemize}
+
+\paragraph{En test.} Las mismas 11\,200 observaciones del Exp.~4, con las
+filas en el mismo orden (\code{results/cnn2d\_test.npz}). La época 3 se
+eligió mirando val; test no se había tocado.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Test & RF & CNN 1D & CNN 2D \\
+\midrule
+Exactitud global & 35.80\,\% & 48.05\,\% & \textbf{49.14\,\%} \\
+F1 macro & 0.349 & 0.437 & \textbf{0.503} \\
+Señales a 0 dB & 13.0\,\% & \textbf{24.7\,\%} & 24.5\,\% \\
+Señales a 20 dB & 68.2\,\% & 72.8\,\% & \textbf{91.8\,\%} \\
+Recall 16QAM, $\EsNo \ge 10$ dB & 30.3\,\% & 2.8\,\% & \textbf{72.7\,\%} \\
+Recall 64QAM, $\EsNo \ge 10$ dB & 30.8\,\% & \textbf{80.3\,\%} & 56.3\,\% \\
+Recall 16APSK, $\EsNo \ge 10$ dB & 54.7\,\% & 58.3\,\% & \textbf{84.5\,\%} \\
+Recall ruido & 78.2\,\% & \textbf{93.2\,\%} & 68.8\,\% \\
+\bottomrule
+\end{tabular}
+\caption{Los tres clasificadores en test (1600 observaciones por clase; 600
+señales por modulación con $\EsNo \ge 10$ dB).}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{cnn2d_03_matriz_confusion_test.png}
+\caption{Matriz de confusión de la CNN 2D en test, todas las $\EsNo$
+(fracción por fila). Del ruido real, 1101 de 1600 se reconocen; de los
+499 errores, 167 van a 16QAM y 102 a 16APSK.}
+\end{figure}
+
+Cuatro lecturas:
+\begin{itemize}\setlength\itemsep{2pt}
+  \item \textbf{Test confirma val.} Exactitud 49.14\,\% frente a 49.64\,\%
+    en val, y recall de 16QAM con $\ge$10 dB de 72.7\,\% frente a 71.8\,\%.
+    Elegir la época con val casi no infló las cifras.
+  \item \textbf{El global gana solo 1.1 puntos, el F1 macro 0.07.} La CNN 2D
+    reparte mejor los aciertos entre clases. Gana desde 8 dB (+6.3 puntos
+    a 8 dB, +19.0 a 20 dB) y empata o pierde por debajo de 4 dB.
+  \item \textbf{16QAM y 64QAM ya se separan.} De las 600 16QAM con
+    $\ge$10 dB, 436 aciertan y 59 van a 64QAM (la CNN 1D mandaba 370); a
+    20 dB el recall es 95\,\%. 64QAM deja de ser la clase ``cajón'': de sus
+    predicciones con $\ge$10 dB, el 65\,\% es correcto, frente al 44\,\% de
+    la CNN 1D.
+  \item \textbf{El costo sigue en la clase ruido.} El ruido que no reconoce
+    se va sobre todo a 16QAM y 16APSK. Sigue sin probarse la hipótesis de
+    val (la imagen de ruido se parece a la de una señal a bajo SNR).
+\end{itemize}
+
+\paragraph{Tiempo de ejecución.} Mismas condiciones del Exp.~4 (Ryzen 7
+5700U, 1 hilo, las mismas 200 observaciones). El tiempo de la CNN 2D
+incluye armar la imagen.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llrr}
+\toprule
+Modelo & Modo & Media (ms/obs) & p95 (ms) \\
+\midrule
+Random Forest & una a una & 6.871 & 7.366 \\
+CNN 1D & una a una & \textbf{0.693} & 0.844 \\
+CNN 2D & una a una & 1.202 & 2.234 \\
+\quad solo armar la imagen & & 0.715 & 1.333 \\
+\quad solo la red & & 0.486 & 0.902 \\
+\midrule
+Random Forest & lote de 256 & 0.252 & 0.266 \\
+CNN 1D & lote de 256 & \textbf{0.215} & 0.282 \\
+CNN 2D & lote de 256 & 0.786 & 0.866 \\
+\bottomrule
+\end{tabular}
+\caption{Una a una, la CNN 2D tarda 1.7 veces lo de la CNN 1D y el 60\,\%
+se va en armar la imagen. En lote es la más lenta de las tres: el lote
+reparte el costo de la red, pero las imágenes se siguen armando una por
+una con NumPy.}
+\end{table}
+
+\subsection{Inferencia en la Jetson Nano}
+
+Las dos CNN corren en una Jetson Nano (Ubuntu 18.04, Python 3.6.9,
+NumPy 1.13.3, PyTorch 1.10, modo de potencia MAXN). Los pesos viajan
+como \code{.npz} de NumPy y no como \code{.pt}: un \code{.pt} guardado
+con PyTorch 2.x puede no cargar en el 1.10. El paquete
+(\code{jetson/preparar\_paquete.py}) lleva 1 de cada 10 filas de test
+(1120 observaciones) con las predicciones del PC, y
+\code{jetson/inferencia\_jetson.py} las compara.
+
+\textbf{Resultado: las 1120 predicciones de las dos redes coinciden con
+las del PC, en la CPU y en la GPU de la Jetson.} El mismo script corrido
+en el Ryzen da la referencia de tiempos:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+ms por observación (media) & Ryzen CPU & Jetson CPU & Jetson GPU \\
+\midrule
+CNN 1D, una a una & 0.36 & 4.16 & 3.72 \\
+CNN 1D, lote de 256 & 0.21 & 3.58 & 0.26 \\
+CNN 2D, una a una & 1.07 & 9.98 & 9.46 \\
+\quad solo armar la imagen & 0.64 & 6.29 & 6.58 \\
+CNN 2D, lote de 256 & 0.67 & 8.54 & 5.88 \\
+\bottomrule
+\end{tabular}
+\caption{Tiempo de inferencia con 1 hilo de PyTorch. Ryzen 7 5700U
+frente a Jetson Nano en MAXN.}
+\end{table}
+
+Tres lecturas:
+\begin{itemize}\setlength\itemsep{2pt}
+  \item La CPU de la Jetson es de 10 a 17 veces más lenta que el Ryzen.
+  \item La GPU solo ayuda por lote: una a una dominan el costo fijo de
+    copiar a la GPU y lanzar cada capa. Con lotes de 256, la CNN 1D
+    en la GPU de la Jetson (0.26 ms) casi alcanza al Ryzen.
+  \item En la CNN 2D la GPU casi no ayuda: dos tercios del tiempo se
+    van en armar la imagen con NumPy, en la CPU.
+\end{itemize}
+El argumento a favor de la Jetson no es la velocidad, sino que clasifica
+en un equipo embebido de unos 10\,W. Con lotes en la GPU, la CNN 1D
+procesa unas 3900 observaciones por segundo (unos 4 millones de
+muestras por segundo). No se midió el consumo de ninguno de los dos
+equipos.
+
+\subsection{Otros pendientes}
+\begin{itemize}\setlength\itemsep{2pt}
+  \item \textbf{Calibración de la confianza} con \emph{temperature
+    scaling}: hoy el softmax es sobreconfiado.
+  \item \textbf{Desafío:} clasificar señales desconocidas.
+\end{itemize}
+
+\subsection{Trabajo a futuro}
+\begin{itemize}\setlength\itemsep{2pt}
+  \item \textbf{TensorRT en la Jetson:} compilar las redes con el
+    optimizador de NVIDIA, que fusiona capas y reduce el costo fijo por
+    llamada, justo lo que hoy domina una a una.
+  \item \textbf{FP16 (media precisión):} la GPU de la Jetson hace el
+    doble de operaciones por ciclo en FP16 que en FP32. Hay que
+    comprobar que las predicciones no cambien.
+  \item \textbf{Armar la imagen en la GPU con CUDA:} filtro acoplado,
+    corrección de CFO e histograma como operaciones de PyTorch, para
+    que la CNN 2D deje de depender de NumPy en la CPU (6.3 de sus
+    10 ms una a una).
+  \item \textbf{Relojes fijos} (\code{sudo jetson\_clocks}) y
+    \textbf{energía por clasificación}: medir la potencia con
+    \code{tegrastats} en la Jetson y con RAPL en el PC, para comparar
+    mJ por observación en lugar de suponer los 10\,W.
+\end{itemize}
+
+% =====================================================================
+\section{Lecciones}
+% =====================================================================
+
+\begin{enumerate}\setlength\itemsep{3pt}
+  \item \textbf{Normalizar la constelación a $E_s=1$ es obligatorio}, o
+    el SNR de la etiqueta miente.
+  \item \textbf{Con desvanecimiento, el SNR nominal no es el SNR real.}
+    Hay que guardar ambos y evaluar los estimadores contra el real.
+  \item \textbf{Un cociente de potencias elimina la ganancia
+    desconocida} y convierte el umbral en una cuenta exacta con la
+    distribución $F$.
+  \item \textbf{El sobremuestreo cuesta en los cumulantes:} el SNR por
+    muestra es $\mathrm{sps}$ veces menor que $\EsNo$, y los rasgos de
+    orden 4 se encogen con su cuadrado.
+  \item \textbf{La exactitud global esconde los fallos.} El 64QAM «bueno»
+    de la CNN solo es el 16QAM mal clasificado; hay que mirar recall y
+    precisión por clase.
+  \item \textbf{Un umbral de confianza no sale gratis:} baja la $\Pfa$ a
+    costa de la $\Pd$.
+\end{enumerate}
+
+% =====================================================================
+\appendix
+\section{Cómo está organizado el código}
+% =====================================================================
+
+Repositorio: \url{https://github.com/lcmj2803/coms_proyecto2}.
+Página del proyecto: \url{https://lcmj2803.github.io/coms_proyecto2/}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Archivo & Qué hace \\
+\midrule
+\code{src/generator.py} & Constelaciones, RRC, canal (Rayleigh, CFO, AWGN, ganancia) \\
+\code{src/dataset.py} & Genera y guarda train/val/test/ideal/exp6 con sus metadatos \\
+\code{src/detection.py} & Estadístico $T$, umbral $\gamma$, SNR espectral y M2M4 \\
+\code{src/features.py} & Normalización y cumulantes \\
+\code{src/models.py} & \code{ModulationCNN} \\
+\code{src/pre\_procesamiento.py} & Orden de clases y normalización de lotes I/Q \\
+\code{src/pipeline.py} & \code{analizar()}: el sistema completo \\
+\code{src/evaluacion.py} & Carga de conjuntos, predicción y métricas comunes \\
+\code{src/constelacion.py} & Recuperación de símbolos e imágenes para la CNN 2D \\
+\code{src/entrenar\_cnn2d.py} & Entrenamiento de la CNN 2D \\
+\code{radioml\_tx.grc} / \code{.py} & Transmisor de GNU Radio (No GUI, con parámetros) \\
+\code{generar\_gnuradio.py} & Set de GNU Radio en \code{data/gnuradio/} (Python del sistema) \\
+\code{jetson/} & Paquete e inferencia en la Jetson Nano (pesos en \code{.npz}) \\
+\midrule
+\code{notebooks/01}--\code{05} & Generador, EDA, detección, cumulantes + RF, CNN 1D \\
+\code{notebooks/06}--\code{10} & Integración, Exp.~4, Exp.~5, Exp.~6, CNN 2D \\
+\code{models/} & \code{random\_forest.joblib}, \code{cnn.pt} \\
+\code{results/} & Predicciones y tiempos del Exp.~4; predicciones del set de GNU Radio; tiempos de la Jetson y del PC \\
+\bottomrule
+\end{tabularx}
+\caption{Mapa del repositorio. La lógica vive en \code{src/}; los
+notebooks la llaman y muestran los resultados.}
+\end{table}
+
+\paragraph{Reproducir.} Con Python 3.10:
+\begin{lstlisting}[language=bash]
+python -m venv .venv && source .venv/bin/activate
+pip install numpy scipy matplotlib scikit-learn torch joblib pandas
+python -m src.dataset      # genera data/train, data/val, data/test
+# luego, en orden: notebooks/01 ... 10
+\end{lstlisting}
+
+% =====================================================================
+\section*{Referencias}
+\addcontentsline{toc}{section}{Referencias}
+% =====================================================================
+% Verificar datos bibliográficos antes de entregar.
+\begin{enumerate}\setlength\itemsep{2pt}\small
+  \item T.~J. O'Shea, J.~Corgan y T.~C. Clancy, «Convolutional radio
+    modulation recognition networks», \emph{Engineering Applications of
+    Neural Networks (EANN)}, 2016.
+  \item T.~J. O'Shea, T.~Roy y T.~C. Clancy, «Over-the-air deep learning
+    based radio signal classification», \emph{IEEE Journal of Selected
+    Topics in Signal Processing}, vol.~12, n.º~1, 2018.
+  \item A.~Swami y B.~M. Sadler, «Hierarchical digital modulation
+    classification using cumulants», \emph{IEEE Transactions on
+    Communications}, vol.~48, n.º~3, 2000.
+  \item D.~R. Pauluzzi y N.~C. Beaulieu, «A comparison of SNR estimation
+    techniques for the AWGN channel», \emph{IEEE Transactions on
+    Communications}, vol.~48, n.º~10, 2000.
+\end{enumerate}
+
+\end{document}

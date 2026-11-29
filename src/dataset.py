@@ -95,6 +95,20 @@ CLASS_TO_ID = {
 # usamos 22 para incluir +20
 ESN0_DB_VALUES = np.arange(-10,22,2,dtype=np.float32)
 
+# v2 (2026-11-28, recomendación del profesor): train y val se generan
+# solo desde 0 dB. test, exp6 e ideal conservan el rango completo, así
+# los modelos v1 y v2 se comparan sobre las mismas filas de test.
+# La v1 (train/val desde -10 dB) está en data/v1_-10dB/.
+ESN0_DB_TRAIN = np.arange(0,22,2,dtype=np.float32)   # 0, 2, ..., 20
+
+ESN0_DB_POR_SPLIT = {
+    "train": ESN0_DB_TRAIN,
+    "val": ESN0_DB_TRAIN,
+    "test": ESN0_DB_VALUES,
+    "exp6": ESN0_DB_VALUES,
+    "ideal": ESN0_DB_VALUES,
+}
+
 
 # Cantidad por cada pareja (modulación, Es/N0).
 OBS_PER_PAIR = {
@@ -176,6 +190,7 @@ def generate_split(split):
     seed = SEEDS[split]
     rng = np.random.default_rng(seed)
     n = OBS_PER_PAIR[split]
+    esn0_values = ESN0_DB_POR_SPLIT[split]
                                         
     profile_name = PROFILE_BY_SPLIT[split]
     profile = CHANNEL_PROFILES[profile_name]
@@ -190,7 +205,7 @@ def generate_split(split):
     # Solo hay desvanecimiento multitrayecto si el perfil lo define.
     fading = multipath_status == "defined"
 
-    per_class = len(ESN0_DB_VALUES) * n
+    per_class = len(esn0_values) * n
     total = len(CLASS_NAMES) * per_class
     
     #Reservamos espacio para todas las observaciones del conjunto 
@@ -200,7 +215,7 @@ def generate_split(split):
     
     #Generamos las seis clases de moduclaciones
     for mod in MODS:
-        for snr_db in ESN0_DB_VALUES:
+        for snr_db in esn0_values:
             for _ in range(n):
                 x = modulate(
                     mod,N_SAMPLES,rng, 
@@ -290,7 +305,8 @@ META_COLUMNS = (
 
 
 if __name__ == "__main__":
-    for split in ("train", "val", "test"):
+    # v2: solo train y val. test no se regenera (ver ESN0_DB_POR_SPLIT).
+    for split in ("train", "val"):
         print("Generando {}...".format(split), flush=True)
 
         X, metadata = generate_split(split)

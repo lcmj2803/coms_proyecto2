@@ -1,0 +1,33 @@
+train (38500, 1, 32, 32) | val (7700, 1, 32, 32)
+Parámetros entrenables: 51975
+Época  1 | pérdida train 1.0511 val 0.9410 | exactitud train 61.83% val 65.92% | 7.9 s  <- mejor
+Época  2 | pérdida train 0.9432 val 0.9405 | exactitud train 65.32% val 63.75% | 8.4 s  <- mejor
+Época  3 | pérdida train 0.9163 val 0.9280 | exactitud train 66.18% val 65.21% | 8.1 s  <- mejor
+Época  4 | pérdida train 0.8983 val 0.9327 | exactitud train 66.81% val 64.53% | 8.2 s
+Época  5 | pérdida train 0.8780 val 0.9366 | exactitud train 67.34% val 65.34% | 8.1 s
+Época  6 | pérdida train 0.8515 val 0.9360 | exactitud train 68.26% val 65.16% | 8.2 s
+Época  7 | pérdida train 0.8244 val 0.9444 | exactitud train 69.48% val 65.16% | 8.0 s
+Época  8 | pérdida train 0.8010 val 0.9711 | exactitud train 70.54% val 64.70% | 8.0 s
+Época  9 | pérdida train 0.7597 val 1.0176 | exactitud train 71.88% val 62.99% | 8.3 s
+Época 10 | pérdida train 0.7220 val 1.0353 | exactitud train 73.34% val 63.09% | 8.0 s
+Época 11 | pérdida train 0.6842 val 1.0921 | exactitud train 74.89% val 62.61% | 7.9 s
+Época 12 | pérdida train 0.6423 val 1.1719 | exactitud train 76.47% val 61.04% | 8.2 s
+Época 13 | pérdida train 0.6033 val 1.1938 | exactitud train 77.91% val 61.30% | 8.0 s
+Época 14 | pérdida train 0.5637 val 1.2719 | exactitud train 79.38% val 60.86% | 8.2 s
+Época 15 | pérdida train 0.5362 val 1.3266 | exactitud train 80.76% val 60.01% | 8.0 s
+Época 16 | pérdida train 0.4906 val 1.4026 | exactitud train 82.23% val 59.44% | 8.2 s
+Época 17 | pérdida train 0.4571 val 1.4843 | exactitud train 83.49% val 59.60% | 8.2 s
+Época 18 | pérdida train 0.4267 val 1.5551 | exactitud train 84.63% val 59.25% | 8.3 s
+Época 19 | pérdida train 0.4011 val 1.6825 | exactitud train 85.51% val 60.08% | 8.1 s
+Época 20 | pérdida train 0.3796 val 1.7548 | exactitud train 86.39% val 59.48% | 8.1 s
+Época 21 | pérdida train 0.3381 val 1.8353 | exactitud train 87.90% val 60.12% | 8.3 s
+Época 22 | pérdida train 0.3096 val 1.9922 | exactitud train 89.05% val 58.82% | 8.1 s
+Época 23 | pérdida train 0.2855 val 2.0699 | exactitud train 89.69% val 59.14% | 8.1 s
+Época 24 | pérdida train 0.2686 val 2.1946 | exactitud train 90.26% val 58.65% | 8.3 s
+Época 25 | pérdida train 0.2453 val 2.3867 | exactitud train 91.18% val 58.60% | 8.1 s
+Época 26 | pérdida train 0.2293 val 2.4467 | exactitud train 91.76% val 59.58% | 8.2 s
+Época 27 | pérdida train 0.2067 val 2.5221 | exactitud train 92.75% val 59.04% | 8.1 s
+Época 28 | pérdida train 0.1928 val 2.6802 | exactitud train 93.12% val 58.95% | 8.1 s
+Época 29 | pérdida train 0.1835 val 2.8843 | exactitud train 93.49% val 58.96% | 8.1 s
+Época 30 | pérdida train 0.1872 val 3.3683 | exactitud train 94.12% val 56.71% | 8.1 s
+Mejor época: 3 | pérdida val 0.9280 | exactitud val 65.21%

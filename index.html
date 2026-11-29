@@ -118,8 +118,15 @@ footer{display:flex;flex-wrap:wrap;gap:12px 24px;border-top:1px solid var(--line
     <div class="chain">
       <a href="#exp4"><span class="label">Exp. 4</span><b>RF frente a CNN</b></a>
       <a href="#exp5"><span class="label">Exp. 5</span><b>Robustez</b></a>
-      <a href="#exp6" class="wip"><span class="label">Exp. 6 · en curso</span><b>Generalización</b></a>
-      <a href="#cnn2d" class="wip"><span class="label">Bloque 5b · en curso</span><b>CNN 2D</b></a>
+      <a href="#exp6"><span class="label">Exp. 6</span><b>Generalización</b></a>
+      <a href="#cnn2d"><span class="label">Bloque 5b</span><b>CNN 2D</b></a>
+      <a href="#jetson"><span class="label">Demo</span><b>Jetson Nano</b></a>
+    </div>
+  </div>
+  <div class="chain-row">
+    <span class="label">Desafío (en curso)</span>
+    <div class="chain">
+      <a href="#chat" class="wip"><span class="label">Chat</span><b>Conversar con la data</b></a>
     </div>
   </div>
 </section>
@@ -132,7 +139,9 @@ footer{display:flex;flex-wrap:wrap;gap:12px 24px;border-top:1px solid var(--line
     <p class="small" style="margin:0">Seis modulaciones más ruido: constelación con E<sub>s</sub> = 1 → RRC (β = 0.35, sps = 8) → multitrayecto Rayleigh → CFO y fase → AWGN con N<sub>0</sub> = 1 → ganancia A.</p>
   </div>
   <div class="facts">
-    <span class="fact"><b>56 000</b> train · <b>11 200</b> val · <b>11 200</b> test</span>
+    <span class="fact">v2: <b>38 500</b> train · <b>7 700</b> val, E<sub>s</sub>/N<sub>0</sub> de 0 a 20 dB</span>
+    <span class="fact"><b>11 200</b> test, de −10 a 20 dB</span>
+    <span class="fact">v1 (en <code>data/v1_-10dB/</code>): 56 000 train · 11 200 val, de −10 a 20 dB</span>
     <span class="fact">(2, 1024) float32</span>
     <span class="fact"><b>7</b> clases balanceadas</span>
     <span class="fact">semillas 1 / 2 / 3 · 0 duplicados</span>
@@ -555,15 +564,16 @@ def estimar_snr_espectral(signal):
 <!-- ============================= EXP. 6 ============================= -->
 <section class="card block" id="exp6" aria-labelledby="h-exp6">
   <div class="block-head">
-    <span class="label">Exp. 6 · <code>src/dataset.py</code> · <code>09_generalizacion.ipynb</code></span>
-    <h2 id="h-exp6">Generalización a canales no vistos <span class="tag-wip">en curso</span></h2>
-    <p class="small" style="margin:0">Los mismos modelos, sin reentrenar, frente a dos canales nuevos de 11 200 observaciones cada uno: <b>ideal</b> (sin multitrayecto ni CFO) y <b>exp6</b> (multitrayecto fuerte y CFO hasta 3·10<sup>−4</sup>). Fase y ganancia A se sortean igual que en train.</p>
+    <span class="label">Exp. 6 · <code>src/dataset.py</code> · <code>generar_gnuradio.py</code> · <code>09_generalizacion.ipynb</code></span>
+    <h2 id="h-exp6">Generalización a canales no vistos y a GNU Radio</h2>
+    <p class="small" style="margin:0">Los mismos modelos, sin reentrenar, frente a tres conjuntos nuevos de 11 200 observaciones cada uno: <b>ideal</b> (sin multitrayecto ni CFO), <b>exp6</b> (multitrayecto fuerte y CFO hasta 3·10<sup>−4</sup>) y <b>GNU Radio</b> (otro transmisor, con el canal de ideal). En ideal y exp6, fase y ganancia A se sortean igual que en train.</p>
   </div>
   <div class="facts">
     <span class="fact">exp6: retardos <b>0 / 2 / 4</b> muestras · <b>0 / −3 / −6</b> dB</span>
     <span class="fact">dispersión rms ≈ <b>0.18 T</b> (train: ≈ 0.04 T)</span>
     <span class="fact">SNR inst − nominal en exp6: de −23.4 a +9.6 dB</span>
-    <span class="fact">ruido: recall CNN ≈ 93–94 % en los tres canales</span>
+    <span class="fact">ruido: recall CNN ≈ 93–94 % en los cuatro conjuntos</span>
+    <span class="fact">GNU Radio: Multiply Const = √(10<sup>E<sub>s</sub>/N<sub>0</sub>/10</sup>/8)</span>
   </div>
   <div class="body">
     <div class="col">
@@ -575,8 +585,9 @@ def estimar_snr_espectral(signal):
             <tr><td>el de train (test)</td><td class="n">9600</td><td class="n">28.73 %</td><td class="n">40.53 %</td></tr>
             <tr><td>exp6 (fuerte)</td><td class="n">9600</td><td class="n">23.90 %</td><td class="n">36.36 %</td></tr>
             <tr><td>exp6, |CFO| ≤ 10<sup>−4</sup></td><td class="n">3168</td><td class="n">27.34 %</td><td class="n">35.70 %</td></tr>
+            <tr><td>GNU Radio</td><td class="n">9600</td><td class="n">34.59 %</td><td class="n">46.98 %</td></tr>
           </tbody>
-          <caption>Exactitud solo sobre las señales moduladas. Los dos modelos pierden ≈ 5 puntos con el canal fuerte y ganan ≈ 5 sin canal.</caption>
+          <caption>Exactitud solo sobre las señales moduladas. Los dos modelos pierden ≈ 5 puntos con el canal fuerte y ganan ≈ 5 sin canal. Con el transmisor de GNU Radio quedan igual que en ideal: cambiar de transmisor no cuesta exactitud; el canal sí.</caption>
         </table>
       </div>
       <div class="tbl-wrap">
@@ -586,8 +597,9 @@ def estimar_snr_espectral(signal):
             <tr><td>ideal</td><td class="n">63 %</td><td class="n">3.3 %</td></tr>
             <tr><td>test</td><td class="n">62 %</td><td class="n">2.8 %</td></tr>
             <tr><td>exp6</td><td class="n">79 %</td><td class="n">2.3 %</td></tr>
+            <tr><td>GNU Radio</td><td class="n">65 %</td><td class="n">4.5 %</td></tr>
           </tbody>
-          <caption>El colapso 16QAM → 64QAM aparece también sin multitrayecto ni CFO: no lo causa el canal.</caption>
+          <caption>El colapso 16QAM → 64QAM aparece también sin multitrayecto ni CFO y con otro transmisor: no lo causa ni el canal ni el generador.</caption>
         </table>
       </div>
     </div>
@@ -612,7 +624,7 @@ EXP6_PATH_POWERS_DB = (0.0, -3.0, -6.0)
 fading = multipath_status == "defined"</code></pre>
       </div>
       <p class="note">Con el CFO de exp6 limitado al rango de train, la CNN no se recupera (36.36 % → 35.70 %): para ella, la caída viene del multitrayecto, no del CFO. El RF sí recupera una parte (23.90 % → 27.34 %). Es una lectura con un solo corte; falta confirmarla.</p>
-      <p class="small" style="margin:0"><b>Pendiente:</b> el set de GNU Radio (<code>radioml_tx.grc</code>, QPSK con <i>Constellation Modulator</i>, sps = 8, β = 0.35). Primero hay que calibrar su E<sub>s</sub>: GNU Radio fija la potencia por muestra y <code>generator.py</code> la energía por símbolo.</p>
+      <p class="small" style="margin:0"><b>Set de GNU Radio.</b> <code>radioml_tx.grc</code> (No GUI) genera con el <i>Constellation Modulator</i> (sps = 8, β = 0.35) la constelación de <code>src/generator.py</code>; modulación, E<sub>s</sub>/N<sub>0</sub>, semilla y largo son argumentos de línea de comandos. <code>generar_gnuradio.py</code> lo corre una vez por pareja, en un proceso nuevo, y corta la salida en observaciones de 1024 muestras. GNU Radio fija la potencia por <i>muestra</i> y <code>generator.py</code> la energía por <i>símbolo</i>: de ahí el factor 1/√8. Sin ruido, QPSK, 64QAM y 16APSK dan E<sub>s</sub> = 0.998 ± 0.004. El estimador espectral queda a −0.06…−0.02 dB del nominal entre 10 y 20 dB (99.8 % de las observaciones dentro de ±1 dB).</p>
     </div>
   </div>
 </section>
@@ -620,15 +632,19 @@ fading = multipath_status == "defined"</code></pre>
 <!-- ============================ CNN 2D ============================ -->
 <section class="card block" id="cnn2d" aria-labelledby="h-cnn2d">
   <div class="block-head">
-    <span class="label">Bloque 5b · <code>src/constelacion.py</code> · <code>10_cnn_2d.ipynb</code></span>
-    <h2 id="h-cnn2d">CNN 2D sobre la constelación <span class="tag-wip">en curso</span></h2>
+    <span class="label">Bloque 5b · <code>src/constelacion.py</code> · <code>src/models.py</code> · <code>src/entrenar_cnn2d.py</code> · <code>10_cnn_2d.ipynb</code></span>
+    <h2 id="h-cnn2d">CNN 2D sobre la constelación <span class="tag-wip">falta: sobreajuste</span></h2>
     <p class="small" style="margin:0">La idea: darle a la red la constelación ya recuperada en vez del I/Q crudo, porque ahí 16QAM y 64QAM tienen rejillas distintas. Cada observación pasa por filtro acoplado RRC → fase de muestreo de máxima energía (118 símbolos) → normalización RMS → corrección de CFO y fase con la línea espectral de s<sup>M</sup> → histograma 2D de 32 × 32 en [−1.5, 1.5].</p>
   </div>
   <div class="facts">
     <span class="fact">imágenes 32 × 32 para train / val / test / ideal / exp6</span>
-    <span class="fact">≈ <b>0.5 ms</b> por observación</span>
+    <span class="fact"><b>0.5–0.7 ms</b> por observación para armar la imagen</span>
     <span class="fact">sin línea espectral (M = 0): no se corrige el CFO</span>
-    <span class="fact">falta: definir y entrenar la red</span>
+    <span class="fact">red: 3 conv 3×3 + lineal 4096→7 · <b>51 975</b> parámetros</span>
+    <span class="fact">recall 16QAM (≥ 10 dB, test): <b>2.8 % → 72.7 %</b></span>
+    <span class="fact">exactitud en test: <b>49.14 %</b> (CNN 1D 48.05 %) · F1 macro <b>0.50</b></span>
+    <span class="fact">señales a 20 dB: <b>91.8 %</b> (CNN 1D 72.8 %)</span>
+    <span class="fact">recall ruido: 68.8 % (CNN 1D 93.2 %)</span>
   </div>
   <div class="body">
     <div class="col">
@@ -671,6 +687,170 @@ def imagen_constelacion(obs, bins=N_BINS, rango=RANGO_IMAGEN):
         <a class="img" href="figs/cnn2d/01_imagenes_por_clase.png"><img src="figs/cnn2d/01_imagenes_por_clase.png" alt="Imágenes de constelación 32 por 32 de las seis modulaciones en train a 20 dB" loading="lazy"></a>
         <figcaption>Imágenes 32 × 32 en train a 20 dB, 8 observaciones sumadas por clase. 16QAM ya muestra su rejilla de 4 × 4; 64QAM todavía no muestra la suya.</figcaption>
       </figure>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Val</th><th class="n">CNN 1D</th><th class="n">CNN 2D</th></tr></thead>
+          <tbody>
+            <tr><td>Mejor época (pérdida val)</td><td class="n">29 (1.2799)</td><td class="n">3 (1.2753)</td></tr>
+            <tr><td>Exactitud global</td><td class="n">48.59 %</td><td class="n">49.64 %</td></tr>
+            <tr><td>Señales a 20 dB</td><td class="n">73.7 %</td><td class="n">92.0 %</td></tr>
+            <tr><td>Recall 16QAM, ≥ 10 dB</td><td class="n">3.3 %</td><td class="n">71.8 %</td></tr>
+            <tr><td>Recall 64QAM, ≥ 10 dB</td><td class="n">77.2 %</td><td class="n">57.0 %</td></tr>
+            <tr><td>Recall ruido</td><td class="n">94.6 %</td><td class="n">68.3 %</td></tr>
+          </tbody>
+          <caption>Con la constelación recuperada, el colapso 16QAM → 64QAM desaparece: era de la representación, no de la física. El global casi no cambia porque la red 2D pierde en la clase ruido.</caption>
+        </table>
+      </div>
+      <figure>
+        <a class="img" href="figs/cnn2d/02_curvas_entrenamiento.png"><img src="figs/cnn2d/02_curvas_entrenamiento.png" alt="Curvas de pérdida y exactitud de la CNN 2D por época, comparadas con la CNN 1D" loading="lazy"></a>
+        <figcaption>La pérdida de val es mínima en la época 3 y después sube mientras la de train baja: sobreajuste. Sin promedio global, la capa lineal (28 679 parámetros) memoriza train. La CNN 1D, con 13 591 parámetros, no sobreajustó.</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="block-head" style="margin-top:24px">
+    <h3 style="margin:0">En test</h3>
+    <p class="small" style="margin:0">Las mismas 11 200 observaciones del Exp. 4, con las filas en el mismo orden (<code>results/cnn2d_test.npz</code>). La época 3 se eligió mirando val; test no se había tocado.</p>
+  </div>
+  <div class="body">
+    <div class="col">
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Test</th><th class="n">RF</th><th class="n">CNN 1D</th><th class="n">CNN 2D</th></tr></thead>
+          <tbody>
+            <tr><td>Exactitud global</td><td class="n">35.80 %</td><td class="n">48.05 %</td><td class="n best">49.14 %</td></tr>
+            <tr><td>F1 macro</td><td class="n">0.349</td><td class="n">0.437</td><td class="n best">0.503</td></tr>
+            <tr><td>Señales a 0 dB</td><td class="n">13.0 %</td><td class="n best">24.7 %</td><td class="n">24.5 %</td></tr>
+            <tr><td>Señales a 20 dB</td><td class="n">68.2 %</td><td class="n">72.8 %</td><td class="n best">91.8 %</td></tr>
+            <tr><td>Recall 16QAM, ≥ 10 dB</td><td class="n">30.3 %</td><td class="n">2.8 %</td><td class="n best">72.7 %</td></tr>
+            <tr><td>Recall 64QAM, ≥ 10 dB</td><td class="n">30.8 %</td><td class="n best">80.3 %</td><td class="n">56.3 %</td></tr>
+            <tr><td>Recall 16APSK, ≥ 10 dB</td><td class="n">54.7 %</td><td class="n">58.3 %</td><td class="n best">84.5 %</td></tr>
+            <tr><td>Recall ruido</td><td class="n">78.2 %</td><td class="n best">93.2 %</td><td class="n">68.8 %</td></tr>
+          </tbody>
+          <caption>Test confirma val (49.64 % → 49.14 %; 16QAM 71.8 % → 72.7 %). El global gana solo 1.1 puntos sobre la CNN 1D, pero el F1 macro sube 0.07: la red 2D reparte mejor los aciertos. Gana desde 8 dB (+6.3 puntos a 8 dB, +19.0 a 20 dB) y empata o pierde por debajo de 4 dB.</caption>
+        </table>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Modelo</th><th>Modo</th><th class="n">Media (ms/obs)</th><th class="n">p95 (ms)</th></tr></thead>
+          <tbody>
+            <tr><td>Random Forest</td><td>una a una</td><td class="n">6.871</td><td class="n">7.366</td></tr>
+            <tr><td>CNN 1D</td><td>una a una</td><td class="n best">0.693</td><td class="n">0.844</td></tr>
+            <tr><td>CNN 2D</td><td>una a una</td><td class="n">1.202</td><td class="n">2.234</td></tr>
+            <tr><td>&nbsp;&nbsp;solo armar la imagen</td><td></td><td class="n">0.715</td><td class="n">1.333</td></tr>
+            <tr><td>&nbsp;&nbsp;solo la red</td><td></td><td class="n">0.486</td><td class="n">0.902</td></tr>
+            <tr><td>Random Forest</td><td>lote de 256</td><td class="n">0.252</td><td class="n">0.266</td></tr>
+            <tr><td>CNN 1D</td><td>lote de 256</td><td class="n best">0.215</td><td class="n">0.282</td></tr>
+            <tr><td>CNN 2D</td><td>lote de 256</td><td class="n">0.786</td><td class="n">0.866</td></tr>
+          </tbody>
+          <caption>Mismas condiciones del Exp. 4 (Ryzen 7 5700U, 1 hilo, las mismas 200 observaciones). Una a una, la CNN 2D tarda 1.7 veces lo de la CNN 1D y el 60 % se va en armar la imagen. En lote es la más lenta: el lote reparte el costo de la red, pero las imágenes se siguen armando una por una con NumPy.</caption>
+        </table>
+      </div>
+    </div>
+    <div class="col">
+      <figure>
+        <a class="img" href="figs/cnn2d/03_matriz_confusion_test.png"><img src="figs/cnn2d/03_matriz_confusion_test.png" alt="Matriz de confusión de la CNN 2D en test, fracción por fila" loading="lazy"></a>
+        <figcaption>CNN 2D en test, todas las E<sub>s</sub>/N<sub>0</sub> (fracción por fila). Del ruido real, 1101 de 1600 se reconocen; de los 499 errores, 167 van a 16QAM y 102 a 16APSK.</figcaption>
+      </figure>
+      <p class="note"><b>16QAM y 64QAM ya se separan.</b> De las 600 16QAM con ≥ 10 dB, 436 aciertan y 59 van a 64QAM (la CNN 1D mandaba 370); a 20 dB el recall es 95 %. 64QAM deja de ser la clase «cajón»: de sus predicciones con ≥ 10 dB, el 65 % es correcto, frente al 44 % de la CNN 1D.</p>
+      <p class="note"><b>El costo sigue en la clase ruido.</b> El ruido que no reconoce se va sobre todo a 16QAM y 16APSK. Sigue sin probarse por qué (hipótesis de val: la imagen de ruido se parece a la de una señal a bajo SNR).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= JETSON ============================= -->
+<section class="card block" id="jetson" aria-labelledby="h-jetson">
+  <div class="block-head">
+    <span class="label">Demo · <code>jetson/preparar_paquete.py</code> · <code>jetson/inferencia_jetson.py</code> · <code>results/jetson_resultados.json</code></span>
+    <h2 id="h-jetson">Inferencia en la Jetson Nano</h2>
+    <p class="small" style="margin:0">Las dos CNN corren en una Jetson Nano (Ubuntu 18.04, Python 3.6.9, NumPy 1.13.3, PyTorch 1.10, modo MAXN). Los pesos viajan como <code>.npz</code> de NumPy, no como <code>.pt</code>: un <code>.pt</code> de PyTorch 2.x puede no cargar en el 1.10. El paquete lleva 1 de cada 10 filas de test (1120) con las predicciones del PC.</p>
+  </div>
+  <div class="facts">
+    <span class="fact">coinciden con el PC: <b>1120 de 1120</b>, las dos redes, en CPU y GPU</span>
+    <span class="fact">CPU de la Jetson: 10–17× más lenta que el Ryzen</span>
+    <span class="fact">CNN 1D por lote en GPU: <b>0.26 ms</b> (Ryzen 0.21)</span>
+    <span class="fact">CNN 2D: 6.3 de 10 ms se van en armar la imagen</span>
+  </div>
+  <div class="body">
+    <div class="col">
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>ms por observación (media)</th><th class="n">Ryzen CPU</th><th class="n">Jetson CPU</th><th class="n">Jetson GPU</th></tr></thead>
+          <tbody>
+            <tr><td>CNN 1D, una a una</td><td class="n best">0.36</td><td class="n">4.16</td><td class="n">3.72</td></tr>
+            <tr><td>CNN 1D, lote de 256</td><td class="n best">0.21</td><td class="n">3.58</td><td class="n">0.26</td></tr>
+            <tr><td>CNN 2D, una a una</td><td class="n best">1.07</td><td class="n">9.98</td><td class="n">9.46</td></tr>
+            <tr><td>&nbsp;&nbsp;solo armar la imagen</td><td class="n best">0.64</td><td class="n">6.29</td><td class="n">6.58</td></tr>
+            <tr><td>CNN 2D, lote de 256</td><td class="n best">0.67</td><td class="n">8.54</td><td class="n">5.88</td></tr>
+          </tbody>
+          <caption>Mismo script en las dos máquinas, 1 hilo de PyTorch. La GPU solo ayuda por lote: una a una domina el costo fijo de copiar a la GPU y lanzar cada capa. En la CNN 2D la imagen se arma con NumPy en la CPU, haga lo que haga la red.</caption>
+        </table>
+      </div>
+      <p class="note">El argumento a favor de la Jetson no es la velocidad, sino clasificar en un equipo embebido de unos 10 W: con lotes en la GPU, la CNN 1D procesa unas 3900 observaciones por segundo (unos 4 millones de muestras por segundo). No se midió el consumo de ninguno de los dos equipos.</p>
+    </div>
+    <div class="col">
+      <p class="small" style="margin:0 0 8px"><b>Trabajo a futuro</b></p>
+      <p class="note"><b>TensorRT:</b> compilar las redes con el optimizador de NVIDIA, que fusiona capas y reduce el costo fijo por llamada, justo lo que hoy domina una a una.</p>
+      <p class="note"><b>FP16:</b> la GPU de la Jetson hace el doble de operaciones por ciclo en media precisión. Hay que comprobar que las predicciones no cambien.</p>
+      <p class="note"><b>Imagen en la GPU con CUDA:</b> filtro acoplado, CFO e histograma como operaciones de PyTorch, para que la CNN 2D deje de depender de NumPy en la CPU.</p>
+      <p class="note"><b>Relojes fijos y energía:</b> <code>sudo jetson_clocks</code>, y medir la potencia con <code>tegrastats</code> (Jetson) y RAPL (PC) para comparar mJ por observación en vez de suponer los 10 W.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== CHAT ============================== -->
+<section class="card block" id="chat" aria-labelledby="h-chat">
+  <div class="block-head">
+    <span class="label">Desafío · <code>chat/herramientas.py</code> · <code>chat/consultas.py</code> · <code>chat/prueba_conexion.py</code></span>
+    <h2 id="h-chat">Chat con la data del desafío <span class="tag-wip">en curso: paso 3 de 3</span></h2>
+    <p class="small" style="margin:0">Un LLM (Claude) responde preguntas en español sobre las señales del desafío. El LLM no ve las muestras I/Q ni clasifica nada: la CNN 2D sola, a través de <code>analizar()</code>, analiza cada observación una vez y guarda una tabla; el LLM solo llama a funciones de Python que consultan esa tabla (<em>tool use</em>) y explica lo que devuelven. Mientras no llegue la data del desafío, se usa <code>data/test</code>.</p>
+  </div>
+  <div class="facts">
+    <span class="fact">tabla de <b>11 200</b> filas en <b>10 s</b> (PyTorch con varios hilos)</span>
+    <span class="fact">el chat <b>no</b> lee <code>meta.csv</code>: en el desafío no hay etiquetas</span>
+    <span class="fact">16QAM con confianza ≥ 0.8: <b>314 de 315</b> correctas</span>
+    <span class="fact">modelo: Claude Opus 5.5 por API</span>
+  </div>
+  <div class="body">
+    <div class="col">
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Paso</th><th>Qué hace</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><code>tabla_de()</code>: corre <code>analizar(obs, cnn2d)</code> sobre cada fila y guarda <code>results/chat_test.csv</code></td><td>Hecho</td></tr>
+            <tr><td>2</td><td><code>analizar_senal(i)</code>, <code>resumen(clase, conf_min, snr_min, snr_max)</code> y <code>motivo()</code></td><td>Hecho</td></tr>
+            <tr><td>3.1</td><td>Una llamada de prueba a la API, sin herramientas, midiendo tokens y costo</td><td>Escrito, sin correr (falta la clave)</td></tr>
+            <tr><td>3.2–3.6</td><td>Herramientas para Claude, instrucciones del sistema, chat en terminal y preguntas de prueba (incluidas preguntas trampa)</td><td>Pendiente</td></tr>
+          </tbody>
+          <caption>La tabla se calcula una vez y se consulta muchas: el LLM no vuelve a correr la CNN en cada pregunta, y cada respuesta de una herramienta es un diccionario pequeño, porque todo lo que el LLM lee cuesta tokens.</caption>
+        </table>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Qué eran las 5 270 «ruido»</th><th class="n">Detector</th><th class="n">CNN 2D</th><th class="n">Total</th></tr></thead>
+          <tbody>
+            <tr><td>Ruido real</td><td class="n">1 577</td><td class="n">21</td><td class="n best">1 598</td></tr>
+            <tr><td>Señales bajo 0 dB</td><td class="n">1 853</td><td class="n">724</td><td class="n">2 577</td></tr>
+            <tr><td>Señales ≥ 0 dB</td><td class="n">392</td><td class="n">703</td><td class="n">1 095</td></tr>
+          </tbody>
+          <caption>Test, CNN 2D sola (<code>models/cnn2d.pt</code>). Las etiquetas se usaron solo para esta verificación, no en el chat. El ruido real casi siempre se reconoce (1 598 de 1 600). Las 703 señales ≥ 0 dB que el detector sí vio y la CNN 2D vetó son el costo de que ella sola decida si hay señal. La red se entrenó con v2 (desde 0 dB), así que las señales bajo 0 dB de test no las vio nunca.</caption>
+        </table>
+      </div>
+    </div>
+    <div class="col">
+      <div class="shot">
+        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">chat/consultas.py · motivo()</span></div>
+<pre><code class="language-python">def motivo(fila):
+    if not fila["hay_senal"]:
+        if fila["confianza"] is None:
+            return "el detector de energía no vio señal; la CNN no corrió"
+        return "el detector vio energía, pero la CNN la clasificó como ruido"
+    if fila["snr_db"] is None:
+        return "señal detectada; SNR por debajo del piso del estimador (-20 dB)"
+    return "señal detectada y clasificada"</code></pre>
+      </div>
+      <p class="note"><b>«No detectada» no es «ruido».</b> <code>analizar()</code> devuelve la clase «ruido» en tres casos distintos. La confianza dice quién decidió: es la salida del softmax, así que si es <code>None</code> la CNN no corrió y decidió el detector. Ejemplo: la fila 0 de test es una BPSK a −10 dB que el detector no vio. <code>motivo()</code> separa los casos para que el LLM no diga «es ruido» cuando lo correcto es «no se detectó señal».</p>
+      <p class="note"><b>La confianza no basta para dudar.</b> En las 315 16QAM con confianza ≥ 0.8, la mediana de la confianza es 1.0: el softmax es sobreconfiado. Las instrucciones del LLM tendrán que advertirlo, y la calibración (<em>temperature scaling</em>) sigue pendiente.</p>
+      <p class="note"><b>Por qué test completo y no solo ≥ 0 dB:</b> no se sabe el rango de SNR del desafío. Con test completo, el chat practica decir «no detectada» o «confianza baja», en vez de verse mejor de lo que va a ser.</p>
     </div>
   </div>
 </section>

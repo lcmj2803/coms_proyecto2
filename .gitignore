@@ -17,3 +17,12 @@ __pycache__/
 # Configuración local (permisos de Claude Code, editor)
 .claude/settings.local.json
 .vscode/
+
+# Clave de la API de Anthropic (nunca al repo)
+.env
+
+models/**/*.joblib
+models/v1_-10dB/*.pt
+*.tar.gz
+documentacion/*.zip
+results/chat_*.csv

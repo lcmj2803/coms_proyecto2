@@ -9,7 +9,7 @@ options:
     description: ''
     gen_cmake: 'On'
     gen_linking: dynamic
-    generate_options: qt_gui
+    generate_options: no_gui
     hier_block_src_path: '.:'
     id: radioml_tx
     max_nouts: '0'
@@ -19,7 +19,7 @@ options:
     realtime_scheduling: ''
     run: 'True'
     run_command: '{python} -u {filename}'
-    run_options: prompt
+    run_options: run
     sizing_mode: fixed
     thread_safe_setters: ''
     title: Radio ML
@@ -33,18 +33,6 @@ options:
     state: enabled
 
 blocks:
-- name: esn0_db
-  id: variable
-  parameters:
-    comment: ''
-    value: '0'
-  states:
-    bus_sink: false
-    bus_source: false
-    bus_structure: null
-    coordinate: [320, 20.0]
-    rotation: 0
-    state: enabled
 - name: samp_rate
   id: variable
   parameters:
@@ -54,20 +42,20 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [184, 12]
+    coordinate: [208, 20.0]
     rotation: 0
     state: enabled
 - name: variable_constellation_0
   id: variable_constellation
   parameters:
     comment: ''
-    const_points: '[-1-1j, -1+1j, 1+1j, 1-1j]'
+    const_points: list(constellation(mod))
     dims: '1'
     normalization: digital.constellation.POWER_NORMALIZATION
     precision: '8'
     rot_sym: '4'
     soft_dec_lut: None
-    sym_map: '[0, 1, 3, 2]'
+    sym_map: list(range(len(constellation(mod))))
     type: calcdist
   states:
     bus_sink: false
@@ -93,7 +81,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [24, 228.0]
+    coordinate: [24, 180.0]
     rotation: 0
     state: true
 - name: blocks_file_sink_0
@@ -111,7 +99,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [1440, 44.0]
+    coordinate: [1456, 92.0]
     rotation: 0
     state: true
 - name: blocks_head_0
@@ -122,14 +110,14 @@ blocks:
     comment: ''
     maxoutbuf: '0'
     minoutbuf: '0'
-    num_items: '100000'
+    num_items: n_muestras
     type: complex
     vlen: '1'
   states:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [1224, 228.0]
+    coordinate: [1184, 204.0]
     rotation: 0
     state: enabled
 - name: blocks_multiply_const_vxx_0
@@ -147,7 +135,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [704, 172.0]
+    coordinate: [720, 204.0]
     rotation: 0
     state: true
 - name: blocks_throttle2_0
@@ -168,9 +156,9 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [224, 284.0]
+    coordinate: [232, 196.0]
     rotation: 0
-    state: true
+    state: bypassed
 - name: channels_channel_model_0
   id: channels_channel_model
   parameters:
@@ -183,13 +171,13 @@ blocks:
     maxoutbuf: '0'
     minoutbuf: '0'
     noise_voltage: '1'
-    seed: '1'
+    seed: seed
     taps: '1.0'
   states:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [960, 124.0]
+    coordinate: [952, 164.0]
     rotation: 0
     state: true
 - name: digital_constellation_modulator_0
@@ -211,7 +199,71 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [424, 180.0]
+    coordinate: [456, 180.0]
+    rotation: 0
+    state: true
+- name: esn0_db
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: ''
+    short_id: ''
+    type: eng_float
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [312, 20.0]
+    rotation: 0
+    state: true
+- name: import_0
+  id: import
+  parameters:
+    alias: ''
+    comment: ''
+    imports: from src.generator import constellation
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [808, 28.0]
+    rotation: 0
+    state: true
+- name: mod
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: ''
+    short_id: ''
+    type: str
+    value: QPSK
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [696, 20.0]
+    rotation: 0
+    state: true
+- name: n_muestras
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: ''
+    short_id: ''
+    type: intx
+    value: '100000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1328, 20.0]
     rotation: 0
     state: true
 - name: qtgui_const_sink_x_0
@@ -303,9 +355,9 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [1432, 332.0]
+    coordinate: [1456, 300.0]
     rotation: 0
-    state: true
+    state: disabled
 - name: qtgui_freq_sink_x_0
   id: qtgui_freq_sink_x
   parameters:
@@ -384,7 +436,39 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [1448, 204.0]
+    coordinate: [1456, 188.0]
+    rotation: 0
+    state: disabled
+- name: seed
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: ''
+    short_id: ''
+    type: intx
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [960, 20.0]
+    rotation: 0
+    state: true
+- name: snippet_0
+  id: snippet
+  parameters:
+    alias: ''
+    code: numpy.random.seed(self.seed)
+    comment: ''
+    priority: '0'
+    section: init_before_blocks
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1072, 28.0]
     rotation: 0
     state: true
 

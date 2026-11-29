@@ -1,0 +1,95 @@
+{
+  "conjunto": "data/v1_-10dB/val",
+  "criterio": "Elegir la configuración del sistema con val v1 (data/v1_-10dB/val), no con test.\n\nCriterio fijado ANTES de ver los números:\n  1) mayor exactitud del sistema en señales >= 0 dB;\n  2) si dos quedan a < 1 punto: menor P_FA, sin perder > 1 punto de P_d a 0 dB.\nControl final: la configuración elegida, corrida con analizar() de verdad, da lo\nmismo que el cálculo desde probabilidades. Guarda results/v2_seleccion_val.json.\n",
+  "elegida": "(b) 2D v1 + veto 1D v1",
+  "empatadas": [
+    "(b) 2D v1 + veto 1D v1",
+    "(c) 2D v1 sin veto",
+    "(b) 2D v1 + veto 1D v2",
+    "(b) 2D v2 + veto 1D v1",
+    "(c) 2D v2 sin veto",
+    "(b) 2D v2 + veto 1D v2"
+  ],
+  "opciones": {
+    "1D v1 sola": {
+      "exactitud_>=0dB": 0.5395454545454546,
+      "exactitud_<0dB": 0.08533333333333333,
+      "P_FA": 0.00625,
+      "falsas_alarmas": 10,
+      "P_d_0dB": 0.765,
+      "P_d_>=0dB": 0.9393939393939394
+    },
+    "1D v2 sola": {
+      "exactitud_>=0dB": 0.5242424242424243,
+      "exactitud_<0dB": 0.076,
+      "P_FA": 0.003125,
+      "falsas_alarmas": 5,
+      "P_d_0dB": 0.745,
+      "P_d_>=0dB": 0.9334848484848485
+    },
+    "2D v1 sola": {
+      "exactitud_>=0dB": 0.6278787878787879,
+      "exactitud_<0dB": 0.06133333333333333,
+      "P_FA": 0.00125,
+      "falsas_alarmas": 2,
+      "P_d_0dB": 0.525,
+      "P_d_>=0dB": 0.8607575757575757
+    },
+    "2D v2 sola": {
+      "exactitud_>=0dB": 0.6184848484848485,
+      "exactitud_<0dB": 0.03866666666666667,
+      "P_FA": 0.000625,
+      "falsas_alarmas": 1,
+      "P_d_0dB": 0.42333333333333334,
+      "P_d_>=0dB": 0.8283333333333334
+    },
+    "(b) 2D v1 + veto 1D v1": {
+      "exactitud_>=0dB": 0.6451515151515151,
+      "exactitud_<0dB": 0.09733333333333333,
+      "P_FA": 0.00625,
+      "falsas_alarmas": 10,
+      "P_d_0dB": 0.765,
+      "P_d_>=0dB": 0.9393939393939394
+    },
+    "(b) 2D v1 + veto 1D v2": {
+      "exactitud_>=0dB": 0.6443939393939394,
+      "exactitud_<0dB": 0.09033333333333333,
+      "P_FA": 0.003125,
+      "falsas_alarmas": 5,
+      "P_d_0dB": 0.745,
+      "P_d_>=0dB": 0.9334848484848485
+    },
+    "(c) 2D v1 sin veto": {
+      "exactitud_>=0dB": 0.6451515151515151,
+      "exactitud_<0dB": 0.09733333333333333,
+      "P_FA": 0.006875,
+      "falsas_alarmas": 11,
+      "P_d_0dB": 0.765,
+      "P_d_>=0dB": 0.9395454545454546
+    },
+    "(b) 2D v2 + veto 1D v1": {
+      "exactitud_>=0dB": 0.6436363636363637,
+      "exactitud_<0dB": 0.07766666666666666,
+      "P_FA": 0.00625,
+      "falsas_alarmas": 10,
+      "P_d_0dB": 0.765,
+      "P_d_>=0dB": 0.9393939393939394
+    },
+    "(b) 2D v2 + veto 1D v2": {
+      "exactitud_>=0dB": 0.6424242424242425,
+      "exactitud_<0dB": 0.07333333333333333,
+      "P_FA": 0.003125,
+      "falsas_alarmas": 5,
+      "P_d_0dB": 0.745,
+      "P_d_>=0dB": 0.9334848484848485
+    },
+    "(c) 2D v2 sin veto": {
+      "exactitud_>=0dB": 0.6436363636363637,
+      "exactitud_<0dB": 0.078,
+      "P_FA": 0.006875,
+      "falsas_alarmas": 11,
+      "P_d_0dB": 0.765,
+      "P_d_>=0dB": 0.9395454545454546
+    }
+  }
+}
