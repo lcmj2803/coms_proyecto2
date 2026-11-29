@@ -11,20 +11,62 @@
   --bg:#03070B; --card:#08121B; --inset:#060E15; --line:#123349; --track:#0C2131;
   --text:#BDEBFA; --muted:#5FA9C9; --faded:#3E6E86; --accent:#29C6F2; --active-bg:#0A2232;
   --glow:rgba(41,198,242,.28); --hover:#E8FBFF;
+  --dec:#F2B84B; --dec-bg:rgba(242,184,75,.07);
   --code-bg:#02070C; --kw:#29C6F2; --str:#5FE0C4; --com:#4C7A90; --num:#9ADCF7; --fn:#E8FBFF;
+  /* Series de las gráficas: el color sigue al modelo o a la máquina en toda la página */
+  --rf:#e76624; --cnn1:#338ced; --cnn2:#00a888;
+  --ryzen:#d28e05; --jcpu:#e24d8b; --jgpu:#9887ef;
   --sans:'Space Grotesk',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
 }
 *{box-sizing:border-box}
 body{margin:0;background-color:var(--bg);background-image:radial-gradient(circle at 50% 0,rgba(41,198,242,.10),transparent 55%),linear-gradient(rgba(41,198,242,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(41,198,242,.035) 1px,transparent 1px);background-size:100% 100%,32px 32px,32px 32px;background-attachment:fixed;color:var(--text);font-family:var(--mono)}
 a{color:var(--text)}a:hover{color:var(--hover)}
-a:focus-visible{outline:2px solid var(--text);outline-offset:2px}
-.wrap{max-width:1320px;margin:0 auto;padding:40px 16px 56px;display:flex;flex-direction:column;gap:28px}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+/* ---------- Distribución: barra lateral de bloques + contenido ---------- */
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;max-width:1640px;margin:0 auto;padding:0 16px}
+.wrap{min-width:0;padding:32px 0 56px;display:flex;flex-direction:column;gap:28px}
+.side{position:sticky;top:0;height:100vh;overflow-y:auto;padding:28px 4px 24px 0;display:flex;flex-direction:column;gap:18px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.side .brand{font-family:var(--sans);font-weight:700;font-size:21px;line-height:1.1;color:var(--accent);text-decoration:none;text-shadow:0 0 14px var(--glow)}
+.side .grp{display:flex;flex-direction:column;gap:6px}
+.side .grp>.label{margin:0 0 2px;font-size:11px}
+.side .grp a{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:8px;align-items:baseline;padding:9px 10px;min-height:44px;border:1px solid var(--line);border-left:3px solid var(--line);border-radius:8px;background:var(--inset);text-decoration:none;transition:border-color .15s,background .15s}
+.side a .k{font-size:11px;color:var(--faded);grid-row:span 2}
+.side a b{font-family:var(--sans);font-size:15px;font-weight:500;color:var(--text)}
+.side a small{grid-column:2;font-size:11px;color:var(--muted);margin-top:2px}
+.side .grp a:hover{border-color:var(--accent)}
+.side .grp a[aria-current]{border-color:var(--accent);border-left-color:var(--accent);background:var(--active-bg);box-shadow:0 0 14px var(--glow) inset}
+.side .grp a[aria-current] b{color:var(--hover)}
+.side .grp a[aria-current] .k{color:var(--accent)}
+.side .grp a.wip{border-style:dashed;border-left-style:solid}
+.side .ext{display:flex;flex-direction:column;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+.side .ext a{font-size:12px;color:var(--muted);text-decoration:none;padding:7px 2px}
+.side .ext a:hover{color:var(--text)}
+section.block{scroll-margin-top:16px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:0}
+  .side{z-index:10;height:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:8px;margin:0 -16px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .side .brand,.side .ext,.side .grp>.label,.side a .k{display:none}
+  .side .grp{flex-direction:row}
+  .side .grp a{flex:none;grid-template-columns:auto;min-width:150px}
+  .side a small{grid-column:1}
+  section.block{scroll-margin-top:84px}
+}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
 .label{font-size:12px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
 .small{font-size:13px;color:var(--muted);line-height:1.55}
 
-header{display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line);padding-bottom:24px}
+header{display:flex;flex-direction:column;gap:14px;border-bottom:1px solid var(--line);padding-bottom:24px}
 h1{margin:0;font-family:var(--sans);font-weight:700;font-size:clamp(32px,6vw,48px);line-height:1.05;color:var(--accent);text-shadow:0 0 18px var(--glow)}
+
+/* Cadena de la portada: una observación entra, cuatro respuestas salen */
+.hero{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.hero .hn{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--inset);display:flex;flex-direction:column;gap:2px;min-width:120px}
+.hero .hn b{font-family:var(--sans);font-size:17px;color:var(--text)}
+.hero .hn span{font-size:11px;color:var(--muted)}
+.hero .hn.in{border-color:var(--text);border-radius:999px}
+.hero .hn.q{border-color:var(--dec);background:var(--dec-bg)}
+.hero .ar{color:var(--muted);font-size:18px}
 
 .links{display:flex;flex-wrap:wrap;gap:10px}
 .links a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--inset);text-decoration:none;font-size:14px}
@@ -35,10 +77,15 @@ h1{margin:0;font-family:var(--sans);font-weight:700;font-size:clamp(32px,6vw,48p
 .chain a:hover{box-shadow:0 0 18px var(--glow)}
 .chain a b{font-family:var(--sans);font-size:16px;color:var(--text)}
 .chain .arrow{align-self:center;color:var(--muted)}
+.chain a.wip{border-style:dashed;border-color:var(--faded);background:var(--inset);box-shadow:none}
+.chain a.wip b{color:var(--muted)}
+.chain-row{display:flex;flex-direction:column;gap:8px}
+.tag-wip{display:inline-block;margin-left:8px;padding:2px 8px;border:1px dashed var(--faded);border-radius:999px;font-size:11px;letter-spacing:.12em;color:var(--muted);vertical-align:middle;text-transform:uppercase;font-family:var(--mono);font-weight:400}
 
 .block{display:flex;flex-direction:column;gap:18px;padding:22px}
 .block-head{display:flex;flex-direction:column;gap:6px}
 h2{margin:0;font-family:var(--sans);font-size:26px;font-weight:700;color:var(--accent)}
+h3{margin:0;font-family:var(--sans);font-size:16px;font-weight:700;color:var(--text)}
 .facts{display:flex;flex-wrap:wrap;gap:8px}
 .fact{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--text);background:var(--inset)}
 .fact b{color:var(--accent)}
@@ -46,13 +93,46 @@ h2{margin:0;font-family:var(--sans);font-size:26px;font-weight:700;color:var(--a
 .body{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));align-items:start}
 .col{display:flex;flex-direction:column;gap:16px;min-width:0}
 
-/* "Captura" de código */
+/* ---------- Diagramas de flujo ----------
+   Cada fila es una rejilla de 3 columnas: la columna central es el camino principal
+   y la derecha, la salida lateral de una decisión. Así el eje queda alineado en todas las filas. */
 .shot{box-shadow:0 0 16px rgba(41,198,242,.10);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--code-bg);min-width:0}
 .shot-bar{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--inset)}
 .dot{flex:none;width:11px;height:11px;border-radius:50%}
 .dot:nth-child(1){background:#29C6F2}.dot:nth-child(2){background:#1FA79B}.dot:nth-child(3){background:#1B4A66}
 .shot-bar .file{margin-left:8px;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-pre{margin:0;padding:14px 16px;overflow-x:auto;font-size:12.5px;line-height:1.6;color:var(--text);tab-size:4}
+.flow{padding:18px 12px 20px;display:flex;flex-direction:column}
+.r{display:grid;grid-template-columns:minmax(0,.5fr) minmax(0,280px) minmax(0,1.5fr);column-gap:10px;align-items:center}
+.r>.m{grid-column:2;grid-row:1;justify-self:center;position:relative;z-index:1}
+.r>.s{grid-column:3;grid-row:1;display:flex;align-items:center;gap:6px;min-width:0}
+/* Si la salida lateral es más alta que el nodo, el eje sigue continuo detrás del nodo */
+.r:has(>.s)::before{content:"";grid-column:2;grid-row:1;justify-self:center;align-self:stretch;width:2px;background:var(--faded)}
+.n{border:1px solid var(--accent);background:var(--active-bg);border-radius:8px;padding:8px 12px;text-align:center;font-size:13px;line-height:1.35;max-width:100%;color:var(--text)}
+.n i{display:block;font-style:normal;font-size:11px;color:var(--muted);margin-bottom:2px}
+.n small{display:block;font-size:11.5px;color:var(--muted);margin-top:3px}
+.n.t{border-color:var(--text);border-radius:999px;background:transparent;padding:8px 16px}
+.n.d{border-color:var(--dec);background:#131410}
+.n.d i{color:var(--dec)}
+.n.x{border-style:dashed;border-color:var(--faded);background:transparent;color:var(--muted);text-align:left;font-size:12px;padding:6px 10px}
+.v{grid-column:2;justify-self:center;width:2px;height:26px;background:var(--faded);position:relative}
+.v::after{content:"";position:absolute;bottom:-1px;left:-4px;border:5px solid transparent;border-top:6px solid var(--faded);border-bottom:0}
+.v[data-l]::before{content:attr(data-l);position:absolute;left:10px;top:5px;font-size:11px;color:var(--muted);white-space:nowrap}
+.h{flex:none;width:30px;height:2px;background:var(--faded);position:relative}
+.h::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:6px solid var(--faded);border-right:0}
+.h[data-l]::before{content:attr(data-l);position:absolute;left:2px;bottom:4px;font-size:11px;color:var(--muted)}
+@media (max-width:640px){
+  .r{grid-template-columns:0 minmax(0,3fr) minmax(0,2fr)}
+  .h{width:20px}
+}
+
+/* Código original, plegado debajo de cada diagrama */
+details.code{border-top:1px solid var(--line)}
+details.code summary,details.more summary{cursor:pointer;padding:10px 14px;font-size:12px;color:var(--muted);list-style:none;display:flex;align-items:center;gap:8px;min-height:44px}
+details.code summary::-webkit-details-marker,details.more summary::-webkit-details-marker{display:none}
+details.code summary::before,details.more summary::before{content:"▸";color:var(--accent);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details.code summary:hover,details.more summary:hover{color:var(--text)}
+pre{margin:0;padding:14px 16px;overflow-x:auto;font-size:12.5px;line-height:1.6;color:var(--text);tab-size:4;border-top:1px solid var(--line)}
 pre code{font-family:var(--mono)}
 .hljs-keyword,.hljs-built_in,.hljs-literal{color:var(--kw)}
 .hljs-string{color:var(--str)}
@@ -60,19 +140,44 @@ pre code{font-family:var(--mono)}
 .hljs-number{color:var(--num)}
 .hljs-title,.hljs-title.function_,.hljs-title.class_{color:var(--fn);font-weight:700}
 
+/* Lecturas y números exactos, plegados */
+details.more{border:1px solid var(--line);border-radius:10px;background:var(--inset)}
+details.more .in{padding:4px 14px 14px;display:flex;flex-direction:column;gap:12px}
+
 figure{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
 figure a.img{display:block;background:#fff;border-radius:8px;padding:6px;border:1px solid var(--line)}
 figure img{display:block;width:100%;height:auto;border-radius:4px}
 figcaption{font-size:12px;color:var(--muted);line-height:1.5}
 figcaption code{color:var(--text)}
+.gallery{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
 
-.chain a.wip{border-style:dashed;border-color:var(--faded);background:var(--inset);box-shadow:none}
-.chain a.wip b{color:var(--muted)}
-.chain-row{display:flex;flex-direction:column;gap:8px}
-.tag-wip{display:inline-block;margin-left:8px;padding:2px 8px;border:1px dashed var(--faded);border-radius:999px;font-size:11px;letter-spacing:.12em;color:var(--muted);vertical-align:middle;text-transform:uppercase;font-family:var(--mono);font-weight:400}
+/* ---------- Gráficas de barras ---------- */
+.chart{border:1px solid var(--line);border-radius:10px;background:var(--inset);padding:14px 16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--text)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.bg{display:grid;grid-template-columns:minmax(64px,128px) minmax(0,1fr);gap:8px 12px;align-items:center}
+.bg .cat{font-size:12px;color:var(--text);line-height:1.3}
+.bg .bs{display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--faded)}
+.b{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);min-height:12px}
+.b span{height:10px;width:calc(var(--w) * .78%);min-width:2px;background:var(--c);border-radius:0 4px 4px 0}
+.b:hover span{filter:brightness(1.25)}
+.chart .axis{font-size:11px;color:var(--faded)}
+.stack{display:flex;gap:2px;height:22px}
+.stack span{height:100%;background:var(--c);width:calc(var(--w) * 1%)}
+.stack span:first-child{border-radius:4px 0 0 4px}.stack span:last-child{border-radius:0 4px 4px 0}
 
-/* Tablas de resultados */
-.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--inset)}
+/* Respuesta al impulso de los canales */
+.taps{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.tap{border:1px solid var(--line);border-radius:10px;background:var(--inset);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.tap b{font-family:var(--sans);font-size:14px}
+.tap span{font-size:11px;color:var(--muted);line-height:1.45}
+.tap svg{width:100%;height:auto}
+.tap .stem{stroke:var(--accent);stroke-width:2}
+.tap .tip{fill:var(--accent)}
+.tap .base{stroke:var(--faded);stroke-width:1}
+.tap text{fill:var(--muted);font-size:9px;font-family:var(--mono)}
+
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .tbl caption{caption-side:bottom;text-align:left;padding:8px 12px;font-size:12px;color:var(--muted);line-height:1.5}
 .tbl th,.tbl td{padding:7px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
@@ -86,70 +191,92 @@ footer{display:flex;flex-wrap:wrap;gap:12px 24px;border-top:1px solid var(--line
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="layout">
+
+<aside class="side" aria-label="Bloques del proyecto">
+  <a class="brand" href="#top">RadioML<br>Command Center</a>
+  <nav class="grp" aria-label="Bloques terminados">
+    <span class="label">Bloques terminados</span>
+    <a href="#b1"><span class="k">01</span><b>Generación</b><small>dataset propio · 7 clases</small></a>
+    <a href="#b2"><span class="k">02</span><b>Detección y SNR</b><small>P<sub>fa</sub> 0.00987</small></a>
+    <a href="#b3"><span class="k">03</span><b>Cumulantes + RF</b><small>val 36.26 %</small></a>
+    <a href="#b5"><span class="k">04</span><b>CNN 1D</b><small>val 48.59 %</small></a>
+    <a href="#int"><span class="k">05</span><b>analizar()</b><small>detector → SNR → CNN</small></a>
+  </nav>
+  <nav class="grp" aria-label="Experimentos en test">
+    <span class="label">Experimentos en test</span>
+    <a href="#exp4"><span class="k">06</span><b>RF frente a CNN</b><small>test 35.80 % · 48.05 %</small></a>
+    <a href="#exp5"><span class="k">07</span><b>Robustez</b><small>16QAM a 20 dB: 0 %</small></a>
+    <a href="#exp6"><span class="k">08</span><b>Generalización</b><small>canales nuevos · GNU Radio</small></a>
+    <a href="#cnn2d"><span class="k">09</span><b>CNN 2D</b><small>16QAM: 2.8 % → 72.7 %</small></a>
+    <a href="#jetson"><span class="k">10</span><b>Jetson Nano</b><small>1120 / 1120 iguales al PC</small></a>
+  </nav>
+  <nav class="grp" aria-label="Desafío">
+    <span class="label">Desafío (en curso)</span>
+    <a href="#chat" class="wip"><span class="k">11</span><b>Chat con la data</b><small>paso 3 de 3</small></a>
+  </nav>
+  <nav class="ext" aria-label="Repositorio">
+    <a href="https://github.com/lcmj2803/coms_proyecto2">Repositorio en GitHub ↗</a>
+    <a href="https://github.com/lcmj2803/coms_proyecto2/tree/main/notebooks">notebooks/ ↗</a>
+    <a href="https://github.com/lcmj2803/coms_proyecto2/tree/main/src">src/ ↗</a>
+    <a href="https://github.com/lcmj2803/coms_proyecto2/tree/main/figs">figs/ ↗</a>
+    <a href="https://github.com/lcmj2803/coms_proyecto2/tree/main/docs">docs/ ↗</a>
+  </nav>
+</aside>
+
+<main class="wrap" id="top">
 
 <header>
   <p class="label" style="margin:0">COMII · Proyecto 2 · AMC · lo que ya está hecho</p>
   <h1>RadioML Command Center</h1>
-  <p class="small" style="margin:0;font-size:15px">Una observación I/Q entra; salen cuatro respuestas: ¿hay señal? → ¿con qué SNR? → ¿qué modulación? → ¿con cuánta confianza? Abajo, cada bloque terminado con su código y su resultado, y después los experimentos sobre test.</p>
+  <div class="hero" role="img" aria-label="Una observación I/Q entra y salen cuatro respuestas: si hay señal, su SNR, su modulación y la confianza">
+    <div class="hn in"><b>I/Q</b><span>2 × 1024 muestras</span></div><span class="ar">→</span>
+    <div class="hn q"><b>¿hay señal?</b><span>detector espectral</span></div><span class="ar">→</span>
+    <div class="hn q"><b>¿qué SNR?</b><span>del mismo estadístico T</span></div><span class="ar">→</span>
+    <div class="hn q"><b>¿qué modulación?</b><span>CNN · 7 clases</span></div><span class="ar">→</span>
+    <div class="hn q"><b>¿con cuánta confianza?</b><span>softmax</span></div>
+  </div>
 </header>
-
-<nav class="links" aria-label="Accesos">
-  <a href="https://github.com/lcmj2803/coms_proyecto2">Repositorio en GitHub</a>
-  <a href="https://github.com/lcmj2803/coms_proyecto2/tree/main/notebooks">notebooks/</a>
-  <a href="https://github.com/lcmj2803/coms_proyecto2/tree/main/src">src/</a>
-  <a href="https://github.com/lcmj2803/coms_proyecto2/tree/main/figs">figs/</a>
-  <a href="https://github.com/lcmj2803/coms_proyecto2/tree/main/docs">docs/</a>
-</nav>
-
-<section class="card" aria-label="Índice" style="display:flex;flex-direction:column;gap:16px">
-  <div class="chain-row">
-    <span class="label">Bloques terminados</span>
-    <div class="chain">
-      <a href="#b1"><span class="label">Bloque 1</span><b>Generación</b></a><span class="arrow">→</span>
-      <a href="#b2"><span class="label">Bloque 2</span><b>Detección y SNR</b></a><span class="arrow">→</span>
-      <a href="#b3"><span class="label">Bloques 3–4</span><b>Cumulantes + RF</b></a><span class="arrow">→</span>
-      <a href="#b5"><span class="label">Bloque 5</span><b>CNN 1D</b></a><span class="arrow">→</span>
-      <a href="#int"><span class="label">Integración</span><b>analizar()</b></a>
-    </div>
-  </div>
-  <div class="chain-row">
-    <span class="label">Experimentos en test</span>
-    <div class="chain">
-      <a href="#exp4"><span class="label">Exp. 4</span><b>RF frente a CNN</b></a>
-      <a href="#exp5"><span class="label">Exp. 5</span><b>Robustez</b></a>
-      <a href="#exp6"><span class="label">Exp. 6</span><b>Generalización</b></a>
-      <a href="#cnn2d"><span class="label">Bloque 5b</span><b>CNN 2D</b></a>
-      <a href="#jetson"><span class="label">Demo</span><b>Jetson Nano</b></a>
-    </div>
-  </div>
-  <div class="chain-row">
-    <span class="label">Desafío (en curso)</span>
-    <div class="chain">
-      <a href="#chat" class="wip"><span class="label">Chat</span><b>Conversar con la data</b></a>
-    </div>
-  </div>
-</section>
 
 <!-- ============================ BLOQUE 1 ============================ -->
 <section class="card block" id="b1" aria-labelledby="h-b1">
   <div class="block-head">
     <span class="label">Bloque 1 · <code>src/generator.py</code> · <code>01_generador(2).ipynb</code> · <code>02_eda.ipynb</code></span>
     <h2 id="h-b1">Generación del dataset</h2>
-    <p class="small" style="margin:0">Seis modulaciones más ruido: constelación con E<sub>s</sub> = 1 → RRC (β = 0.35, sps = 8) → multitrayecto Rayleigh → CFO y fase → AWGN con N<sub>0</sub> = 1 → ganancia A.</p>
   </div>
   <div class="facts">
-    <span class="fact">v2: <b>38 500</b> train · <b>7 700</b> val, E<sub>s</sub>/N<sub>0</sub> de 0 a 20 dB</span>
-    <span class="fact"><b>11 200</b> test, de −10 a 20 dB</span>
-    <span class="fact">v1 (en <code>data/v1_-10dB/</code>): 56 000 train · 11 200 val, de −10 a 20 dB</span>
-    <span class="fact">(2, 1024) float32</span>
-    <span class="fact"><b>7</b> clases balanceadas</span>
+    <span class="fact">v2: <b>38 500</b> train · <b>7 700</b> val · 0 a 20 dB</span>
+    <span class="fact"><b>11 200</b> test · −10 a 20 dB</span>
+    <span class="fact"><b>7</b> clases balanceadas · (2, 1024) float32</span>
     <span class="fact">semillas 1 / 2 / 3 · 0 duplicados</span>
   </div>
   <div class="body">
     <div class="col">
       <div class="shot">
-        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">src/generator.py · channel()</span></div>
+        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">Cómo nace una observación · constellation() → channel()</span></div>
+        <div class="flow">
+          <div class="r"><div class="n t m">modulación · E<sub>s</sub>/N<sub>0</sub> · semilla</div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m"><i>constellation()</i>Puntos de la constelación<small>normalizados: media de |c|² = 1</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m">Filtro RRC<small>β = 0.35 · sps = 8</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m"><i>channel()</i>Escalar al SNR<small>s = x·√10<sup>snr/10</sup> · N<sub>0</sub> = 1</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n d m">¿fading?</div><div class="s"><span class="h" data-l="no"></span><div class="n x">salta directo a CFO y fase</div></div></div>
+          <div class="r"><div class="v" data-l="sí"></div></div>
+          <div class="r"><div class="n m">Multitrayecto Rayleigh<small>retardos 0 / 1 / 2 · 0 / −10 / −20 dB</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m">CFO y fase<small>cfo_phase(s, cfo, phase)</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m">Medir la E<sub>s</sub> real<small>sps · media de |s|² → snr_inst_db</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m">AWGN y ganancia<small>y = A·(s + w) · A no cambia el SNR</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n t m">y (complex64) + meta</div></div>
+        </div>
+        <details class="code">
+          <summary>Ver el código · src/generator.py · channel() y constellation()</summary>
 <pre><code class="language-python">def channel(x, rng, snr_db, sps=8, cfo=0.0, phase=0.0, amp=1.0, fading=True,
             delays=(0, 1, 2), powers_db=(0.0, -10.0, -20.0)):
     """Señal limpia (Es = 1) -&gt; fading -&gt; CFO/fase -&gt; AWGN -&gt; ganancia del receptor.
@@ -166,11 +293,10 @@ footer{display:flex;flex-wrap:wrap;gap:12px 24px;border-top:1px solid var(--line
     meta = {"snr_db": snr_db,
             "snr_inst_db": float(10.0 * np.log10(es_inst)),
             "cfo": cfo, "phase": phase, "amp": amp, "fading": fading}
-    return y.astype(np.complex64), meta</code></pre>
-      </div>
-      <div class="shot">
-        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">src/generator.py · constellation()</span></div>
-<pre><code class="language-python">def constellation(mod):
+    return y.astype(np.complex64), meta
+
+
+def constellation(mod):
     """Devuelve los M puntos de la constelación, normalizados a energía media 1."""
     if mod == "BPSK":
         c = _psk(2)                  # {+1, -1}: igual que 2b-1 de tu notebook
@@ -181,23 +307,40 @@ footer{display:flex;flex-wrap:wrap;gap:12px 24px;border-top:1px solid var(--line
     Es = np.mean(np.abs(c) ** 2)     # energía media por símbolo
     c = c / np.sqrt(Es)              # ahora mean(|c|^2) = 1
     return c.astype(np.complex64)</code></pre>
+        </details>
       </div>
     </div>
     <div class="col">
       <figure>
         <a class="img" href="figs/generador/02_etapas_canal_16qam.png"><img src="figs/generador/02_etapas_canal_16qam.png" alt="16QAM limpia, tras multitrayecto Rayleigh, tras CFO y fase, y tras AWGN a 20 dB" loading="lazy"></a>
-        <figcaption>16QAM etapa por etapa a la salida del filtro acoplado: limpia → multitrayecto → CFO y fase → AWGN (20 dB). <code>01_generador</code>, celda 15.</figcaption>
+        <figcaption>16QAM etapa por etapa: limpia → multitrayecto → CFO y fase → AWGN (20 dB).</figcaption>
       </figure>
       <figure>
         <a class="img" href="figs/generador/01_constelaciones.png"><img src="figs/generador/01_constelaciones.png" alt="Las seis constelaciones normalizadas a Es = 1" loading="lazy"></a>
-        <figcaption>Las seis constelaciones, todas con E<sub>s</sub> = 1.00. <code>01_generador</code>, celda 5.</figcaption>
-      </figure>
-      <figure>
-        <a class="img" href="figs/eda/01_balance_clases_train.png"><img src="figs/eda/01_balance_clases_train.png" alt="Balance de clases en train" loading="lazy"></a>
-        <figcaption>Balance de clases en train. <code>02_eda</code>.</figcaption>
+        <figcaption>Las seis constelaciones, todas con E<sub>s</sub> = 1.00.</figcaption>
       </figure>
     </div>
   </div>
+  <div class="gallery">
+    <figure>
+      <a class="img" href="figs/generador/03_espectro_16qam.png"><img src="figs/generador/03_espectro_16qam.png" alt="Espectro de una observación 16QAM" loading="lazy"></a>
+      <figcaption>Espectro de 16QAM.</figcaption>
+    </figure>
+    <figure>
+      <a class="img" href="figs/eda/01_balance_clases_train.png"><img src="figs/eda/01_balance_clases_train.png" alt="Balance de clases en train" loading="lazy"></a>
+      <figcaption>Balance de clases en train.</figcaption>
+    </figure>
+    <figure>
+      <a class="img" href="figs/eda/02_balance_esn0_train.png"><img src="figs/eda/02_balance_esn0_train.png" alt="Balance de Es/N0 en train" loading="lazy"></a>
+      <figcaption>Balance de E<sub>s</sub>/N<sub>0</sub> en train.</figcaption>
+    </figure>
+  </div>
+  <details class="more">
+    <summary>Más detalle</summary>
+    <div class="in">
+      <p class="note">v1 (en <code>data/v1_-10dB/</code>): 56 000 train · 11 200 val, de −10 a 20 dB. Figuras: <code>01_generador</code>, celdas 5 y 15; <code>02_eda</code>.</p>
+    </div>
+  </details>
 </section>
 
 <!-- ============================ BLOQUE 2 ============================ -->
@@ -205,19 +348,33 @@ footer{display:flex;flex-wrap:wrap;gap:12px 24px;border-top:1px solid var(--line
   <div class="block-head">
     <span class="label">Bloque 2 · <code>src/detection.py</code> · <code>03_deteccion.ipynb</code></span>
     <h2 id="h-b2">Detección de señal y estimación de SNR</h2>
-    <p class="small" style="margin:0">El estadístico T = potencia media dentro de banda / fuera de banda decide si hay señal (umbral GAMMA para P<sub>fa</sub> = 0.01) y, con el mismo T, da el SNR: E<sub>s</sub>/N<sub>0</sub> ≈ 1.3516·(T − 1). La ganancia A se cancela y no depende de la modulación.</p>
+    <p class="small" style="margin:0">Un solo estadístico T decide si hay señal y da el SNR.</p>
   </div>
   <div class="facts">
-    <span class="fact">P<sub>fa</sub> medida <b>0.00987</b> (987 / 100 000)</span>
-    <span class="fact">GAMMA = <b>1.208</b> · cuantil 0.99 de F(346, 1638)</span>
-    <span class="fact">P<sub>d</sub>: 0.77 a 0 dB · 0.98 a 10 dB</span>
+    <span class="fact">P<sub>fa</sub> medida <b>0.00987</b></span>
+    <span class="fact">P<sub>d</sub>: 0.77 a 0 dB · <b>0.98</b> a 10 dB</span>
     <span class="fact">SNR espectral: RMSE <b>0.2–0.6 dB</b> desde 0 dB</span>
-    <span class="fact">M2M4: hasta 9 dB de RMSE en QAM/APSK</span>
+    <span class="fact">M2M4: hasta 9 dB de RMSE</span>
   </div>
   <div class="body">
     <div class="col">
       <div class="shot">
-        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">src/detection.py · calcular_T() · detectar_senal()</span></div>
+        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">calcular_T() → detectar_senal() → estimar_snr_espectral()</span></div>
+        <div class="flow">
+          <div class="r"><div class="n t m">1024 muestras complejas</div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m"><i>calcular_T()</i>FFT y potencia<small>|X[k]|² / N</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m">T = potencia media en banda ÷ fuera de banda<small>la ganancia A se cancela</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n d m"><i>detectar_senal()</i>¿T &gt; GAMMA = 1.208?<small>cuantil 0.99 de F(346, 1638)</small></div><div class="s"><span class="h" data-l="no"></span><div class="n x">no hay señal</div></div></div>
+          <div class="r"><div class="v" data-l="sí"></div></div>
+          <div class="r"><div class="n m"><i>estimar_snr_espectral()</i>E<sub>s</sub>/N<sub>0</sub> ≈ 1.3516·(T − 1)<small>a dB y recortado entre piso y techo</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n t m">hay señal + snr_db</div></div>
+        </div>
+        <details class="code">
+          <summary>Ver el código · src/detection.py</summary>
 <pre><code class="language-python">def calcular_T(signal):
     N = len(signal)
     spectrum = np.fft.fft(signal)
@@ -236,11 +393,10 @@ GAMMA = float(T_NOISE_DISTRIBUTION.ppf(1.0 - P_FA))
 def detectar_senal(signal):
     # … validación de forma y de T finito …
     statistic = float(calcular_T(signal))
-    return statistic &gt; GAMMA</code></pre>
-      </div>
-      <div class="shot">
-        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">src/detection.py · estimar_snr_espectral()</span></div>
-<pre><code class="language-python"># Es/N0 ≈ (T - 1) * FACTOR_SNR_ESPECTRAL.
+    return statistic &gt; GAMMA
+
+
+# Es/N0 ≈ (T - 1) * FACTOR_SNR_ESPECTRAL.
 FACTOR_SNR_ESPECTRAL = SPS * K_INSIDE / float(N_SAMPLES)
 
 def estimar_snr_espectral(signal):
@@ -252,27 +408,40 @@ def estimar_snr_espectral(signal):
     snr_linear = (statistic - 1.0) * FACTOR_SNR_ESPECTRAL
     snr_db = 10.0 * np.log10(snr_linear)
     # … recorte a [SNR_PISO_DB, SNR_TECHO_DB] …</code></pre>
+        </details>
       </div>
       <figure>
-        <a class="img" href="figs/deteccion/06_T_ruido_histograma_vs_teoria.png"><img src="figs/deteccion/06_T_ruido_histograma_vs_teoria.png" alt="Histograma de T bajo ruido contra la distribución F teórica" loading="lazy"></a>
-        <figcaption>T bajo ruido puro contra la F(346, 1638) teórica: de ahí sale GAMMA.</figcaption>
+        <a class="img" href="figs/deteccion/04_banda_ocupada_train.png"><img src="figs/deteccion/04_banda_ocupada_train.png" alt="Banda ocupada por la señal en train: dentro y fuera de banda" loading="lazy"></a>
+        <figcaption>La banda que ocupa la señal: de aquí salen «dentro» y «fuera» de T.</figcaption>
       </figure>
     </div>
     <div class="col">
       <figure>
+        <a class="img" href="figs/deteccion/06_T_ruido_histograma_vs_teoria.png"><img src="figs/deteccion/06_T_ruido_histograma_vs_teoria.png" alt="Histograma de T bajo ruido contra la distribución F teórica" loading="lazy"></a>
+        <figcaption>T bajo ruido puro contra la F(346, 1638) teórica: de ahí sale GAMMA.</figcaption>
+      </figure>
+      <figure>
         <a class="img" href="figs/deteccion/07_pd_vs_esn0_val.png"><img src="figs/deteccion/07_pd_vs_esn0_val.png" alt="Probabilidad de detección contra Es/N0 en val" loading="lazy"></a>
-        <figcaption>Exp. 1 · P<sub>d</sub> contra E<sub>s</sub>/N<sub>0</sub> nominal en val. Sube lento por el fading Rayleigh.</figcaption>
-      </figure>
-      <figure>
-        <a class="img" href="figs/deteccion/14_espectral_vs_m2m4_rmse.png"><img src="figs/deteccion/14_espectral_vs_m2m4_rmse.png" alt="RMSE del estimador espectral contra M2M4" loading="lazy"></a>
-        <figcaption>RMSE del SNR: espectral contra M2M4. En la cadena va el espectral; M2M4 se presenta como comparación.</figcaption>
-      </figure>
-      <figure>
-        <a class="img" href="figs/deteccion/11_m2m4_ciega_vs_curtosis_16qam.png"><img src="figs/deteccion/11_m2m4_ciega_vs_curtosis_16qam.png" alt="M2M4 a ciegas contra con curtosis verdadera en 16QAM" loading="lazy"></a>
-        <figcaption>M2M4 en 16QAM: a ciegas se satura en ≈ 6.7 dB; con la curtosis verdadera falla a SNR alto.</figcaption>
+        <figcaption>Exp. 1 · P<sub>d</sub> contra E<sub>s</sub>/N<sub>0</sub> en val: sube lento por el fading Rayleigh.</figcaption>
       </figure>
     </div>
   </div>
+  <div class="gallery">
+    <figure>
+      <a class="img" href="figs/deteccion/14_espectral_vs_m2m4_rmse.png"><img src="figs/deteccion/14_espectral_vs_m2m4_rmse.png" alt="RMSE del estimador espectral contra M2M4" loading="lazy"></a>
+      <figcaption>RMSE del SNR: espectral (el que va en la cadena) contra M2M4.</figcaption>
+    </figure>
+    <figure>
+      <a class="img" href="figs/deteccion/11_m2m4_ciega_vs_curtosis_16qam.png"><img src="figs/deteccion/11_m2m4_ciega_vs_curtosis_16qam.png" alt="M2M4 a ciegas contra con curtosis verdadera en 16QAM" loading="lazy"></a>
+      <figcaption>M2M4 en 16QAM: a ciegas se satura en ≈ 6.7 dB.</figcaption>
+    </figure>
+  </div>
+  <details class="more">
+    <summary>Más detalle</summary>
+    <div class="in">
+      <p class="note">P<sub>fa</sub> medida = 987 / 100 000. La ganancia A se cancela en T y el estimador no depende de la modulación. M2M4 con la curtosis verdadera falla a SNR alto; se presenta solo como comparación.</p>
+    </div>
+  </details>
 </section>
 
 <!-- ========================== BLOQUES 3–4 ========================== -->
@@ -280,18 +449,33 @@ def estimar_snr_espectral(signal):
   <div class="block-head">
     <span class="label">Bloques 3–4 · <code>src/features.py</code> · <code>04_features.ipynb</code></span>
     <h2 id="h-b3">Cumulantes + Random Forest</h2>
-    <p class="small" style="margin:0">Cada observación se centra, se normaliza a potencia 1 y se resume en cumulantes de orden 2, 4 y 6. Un Random Forest de 200 árboles clasifica con 5 de ellos: C21 queda fuera porque, tras normalizar, vale siempre 1.</p>
   </div>
   <div class="facts">
     <span class="fact">exactitud en val <b>36.26 %</b></span>
     <span class="fact">200 árboles · 5 features</span>
     <span class="fact">26–47 % de cada modulación cae en «ruido»</span>
-    <span class="fact"><code>models/random_forest.joblib</code></span>
   </div>
   <div class="body">
     <div class="col">
       <div class="shot">
-        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">src/features.py · calculate_cumulants()</span></div>
+        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">calculate_cumulants() → Random Forest</span></div>
+        <div class="flow">
+          <div class="r"><div class="n t m">observación I/Q</div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m"><i>normalize_power()</i>Centrar y normalizar a potencia 1</div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m"><i>calculate_cumulants()</i>Momentos<small>m20, m21, m40, m42, m60, m63 …</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m">Cumulantes<small>C40 = m40 − 3·m20²<br>C42 = m42 − |m20|² − 2·m21²</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m">5 features<small>C20, C40, C42, C60, C63</small></div><div class="s"><span class="h"></span><div class="n x">C21 fuera: tras normalizar vale siempre 1</div></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m">Random Forest<small>200 árboles · <code>models/random_forest.joblib</code></small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n t m">clase</div></div>
+        </div>
+        <details class="code">
+          <summary>Ver el código · src/features.py · calculate_cumulants()</summary>
 <pre><code class="language-python">def calculate_cumulants(signal):
     """Estimar cumulantes mediante momentos de la observacion normalizada."""
     z = normalize_power(signal)
@@ -324,6 +508,7 @@ def estimar_snr_espectral(signal):
         "C60": c60,
         "C63": float(np.real(c63)),
     }</code></pre>
+        </details>
       </div>
     </div>
     <div class="col">
@@ -344,19 +529,34 @@ def estimar_snr_espectral(signal):
   <div class="block-head">
     <span class="label">Bloque 5 · <code>src/models.py</code> · <code>05_cnn_1d.ipynb</code></span>
     <h2 id="h-b5">Clasificación con CNN 1D</h2>
-    <p class="small" style="margin:0">La red recibe las muestras I/Q crudas (2 canales × 1024) y aprende sus propios filtros. Adam, lr 0.001, lote 64, 30 épocas; se guarda la mejor época por pérdida de validación.</p>
   </div>
   <div class="facts">
     <span class="fact">exactitud en val <b>48.59 %</b> (RF: 36.26 %)</span>
-    <span class="fact">mejor época <b>29</b> · val loss 1.2799</span>
-    <span class="fact">13 591 parámetros</span>
-    <span class="fact">meseta desde la época ~22, sin sobreajuste</span>
-    <span class="fact">16QAM a ≥ 10 dB: recall 3.3 %</span>
+    <span class="fact"><b>13 591</b> parámetros</span>
+    <span class="fact">mejor época 29 · sin sobreajuste</span>
+    <span class="fact">16QAM a ≥ 10 dB: recall <b>3.3 %</b></span>
   </div>
   <div class="body">
     <div class="col">
       <div class="shot">
-        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">src/models.py · ModulationCNN (compactado)</span></div>
+        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">ModulationCNN · forma del tensor en cada flecha (sin el lote)</span></div>
+        <div class="flow">
+          <div class="r"><div class="n t m">I/Q crudo</div></div>
+          <div class="r"><div class="v" data-l="(2, 1024)"></div></div>
+          <div class="r"><div class="n m">Conv1d 16 filtros, k = 7<small>ReLU · MaxPool ÷2</small></div></div>
+          <div class="r"><div class="v" data-l="(16, 512)"></div></div>
+          <div class="r"><div class="n m">Conv1d 32 filtros, k = 5<small>ReLU · MaxPool ÷2</small></div></div>
+          <div class="r"><div class="v" data-l="(32, 256)"></div></div>
+          <div class="r"><div class="n m">Conv1d 64 filtros, k = 5<small>ReLU</small></div></div>
+          <div class="r"><div class="v" data-l="(64, 256)"></div></div>
+          <div class="r"><div class="n m">Promedio en el tiempo<small>AdaptiveAvgPool1d(1)</small></div></div>
+          <div class="r"><div class="v" data-l="(64)"></div></div>
+          <div class="r"><div class="n m">Lineal 64 → 7</div></div>
+          <div class="r"><div class="v" data-l="(7)"></div></div>
+          <div class="r"><div class="n t m">una puntuación por clase</div></div>
+        </div>
+        <details class="code">
+          <summary>Ver el código · src/models.py · ModulationCNN</summary>
 <pre><code class="language-python">class ModulationCNN(nn.Module):
     def __init__(self, num_classes=7):
         super(ModulationCNN, self).__init__()
@@ -389,16 +589,17 @@ def estimar_snr_espectral(signal):
         x = x.squeeze(-1)            # (lote, 64, 1) -&gt; (lote, 64)
         logits = self.classifier(x)  # (lote, num_classes)
         return logits</code></pre>
+        </details>
       </div>
       <figure>
         <a class="img" href="figs/cnn/01_perdida_train_val.png"><img src="figs/cnn/01_perdida_train_val.png" alt="Curvas de pérdida de train y val de la CNN" loading="lazy"></a>
-        <figcaption>Pérdida de train y val en 30 épocas: se aplanan juntas (meseta, no sobreajuste).</figcaption>
+        <figcaption>Pérdida de train y val: se aplanan juntas (meseta, no sobreajuste).</figcaption>
       </figure>
     </div>
     <div class="col">
       <figure>
         <a class="img" href="figs/cnn/03_exactitud_vs_esn0_val.png"><img src="figs/cnn/03_exactitud_vs_esn0_val.png" alt="Exactitud de la CNN contra Es/N0" loading="lazy"></a>
-        <figcaption>Exactitud de la CNN contra E<sub>s</sub>/N<sub>0</sub> en val: 0.74 a 20 dB.</figcaption>
+        <figcaption>Exactitud contra E<sub>s</sub>/N<sub>0</sub> en val: 0.74 a 20 dB.</figcaption>
       </figure>
       <figure>
         <a class="img" href="figs/cnn/07_confusion_porcentajes_val_esn0_10mas.png"><img src="figs/cnn/07_confusion_porcentajes_val_esn0_10mas.png" alt="Matriz de confusión de la CNN a 10 dB o más" loading="lazy"></a>
@@ -406,6 +607,12 @@ def estimar_snr_espectral(signal):
       </figure>
     </div>
   </div>
+  <details class="more">
+    <summary>Más detalle</summary>
+    <div class="in">
+      <p class="note">Entrada: muestras I/Q crudas; la red aprende sus propios filtros. Adam, lr 0.001, lote 64, 30 épocas; se guarda la mejor época por pérdida de val (época 29, val loss 1.2799). Meseta desde la época ~22.</p>
+    </div>
+  </details>
 </section>
 
 <!-- ========================== INTEGRACIÓN ========================== -->
@@ -413,19 +620,35 @@ def estimar_snr_espectral(signal):
   <div class="block-head">
     <span class="label">Integración · <code>src/pipeline.py</code> · <code>06_integración.ipynb</code></span>
     <h2 id="h-int">Integración: <code>analizar()</code></h2>
-    <p class="small" style="margin:0">Una sola función encadena detector → SNR espectral → CNN y devuelve <code>Resultado(hay_senal, snr_db, clase, confianza)</code>. El detector manda: si calla, la CNN no corre. La CNN puede vetar: si elige «ruido», <code>hay_senal</code> pasa a False. Con <code>umbral</code>, una modulación con confianza baja sale como «desconocida». El Random Forest no entra en la cadena: queda como comparación.</p>
+    <p class="small" style="margin:0">El detector manda; la CNN puede vetar. El RF queda fuera de la cadena, como comparación.</p>
   </div>
   <div class="facts">
-    <span class="fact">P<sub>fa</sub> del detector en val <b>11 / 1600</b> = 0.69 %</span>
-    <span class="fact">ruido que sale como modulación: <b>10</b> sin umbral · <b>0</b> con umbral 0.4</span>
-    <span class="fact">no detectadas: <b>2318</b> de 9600 señales</span>
-    <span class="fact">CNN sola <b>40.93 %</b> · detector + CNN <b>39.76 %</b> (solo señales)</span>
-    <span class="fact">error medio de SNR <b>0.506 dB</b> (7279 filas)</span>
+    <span class="fact">P<sub>fa</sub> en val <b>11 / 1600</b> = 0.69 %</span>
+    <span class="fact">ruido que sale como modulación: <b>10</b> → <b>0</b> con umbral 0.4</span>
+    <span class="fact">no detectadas: 2318 de 9600</span>
+    <span class="fact">error medio de SNR <b>0.506 dB</b></span>
   </div>
   <div class="body">
     <div class="col">
       <div class="shot">
-        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">src/pipeline.py · analizar() (sin docstring)</span></div>
+        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">src/pipeline.py · analizar(obs, cnn, umbral)</span></div>
+        <div class="flow">
+          <div class="r"><div class="n t m">obs (2, 1024)</div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n d m"><i>detectar_senal()</i>¿el detector ve señal?</div><div class="s"><span class="h" data-l="no"></span><div class="n x">«ruido», sin SNR ni confianza: la CNN no corre</div></div></div>
+          <div class="r"><div class="v" data-l="sí"></div></div>
+          <div class="r"><div class="n m"><i>medir_snr()</i>SNR espectral<small>del mismo T del detector</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m">CNN + softmax<small>clase = argmax · confianza = p máx</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n d m">¿clase = ruido?</div><div class="s"><span class="h" data-l="sí"></span><div class="n x">la CNN veta: hay_senal = False, snr = None</div></div></div>
+          <div class="r"><div class="v" data-l="no"></div></div>
+          <div class="r"><div class="n d m">¿confianza &lt; umbral?</div><div class="s"><span class="h" data-l="sí"></span><div class="n x">clase = «desconocida»</div></div></div>
+          <div class="r"><div class="v" data-l="no"></div></div>
+          <div class="r"><div class="n t m">Resultado(hay_senal, snr_db, clase, confianza)</div></div>
+        </div>
+        <details class="code">
+          <summary>Ver el código · src/pipeline.py · analizar()</summary>
 <pre><code class="language-python">def analizar(obs, cnn, umbral=None):
     complejo = iq_a_complejo(obs)
     hay_senal = bool(detectar_senal(complejo))
@@ -452,16 +675,31 @@ def estimar_snr_espectral(signal):
         clase = DESCONOCIDA
 
     return Resultado(hay_senal, snr_db, clase, confianza)</code></pre>
+        </details>
       </div>
     </div>
     <div class="col">
       <figure>
         <a class="img" href="figs/integracion/exactitud_vs_esn0.png"><img src="figs/integracion/exactitud_vs_esn0.png" alt="Exactitud contra Es/N0 en val: CNN sola, detector más CNN, y detector más CNN con umbral 0.4" loading="lazy"></a>
-        <figcaption>Exactitud en val sobre las 9600 señales (sin el ruido, por eso 40.93 % y no 48.59 %). Detector + CNN solo pierde frente a la CNN sola por debajo de ~4 dB: de las 2318 señales que el detector calla, la CNN sola acertaba 112. El umbral 0.4 lleva a cero el ruido que sale como modulación, pero cuesta exactitud en todo el rango.</figcaption>
+        <figcaption>Exactitud en val sobre las 9600 señales: CNN sola, detector + CNN y con umbral 0.4. El detector solo cuesta por debajo de ~4 dB.</figcaption>
       </figure>
-      <p class="note">El umbral no sale gratis: las señales detectadas a ≤ 0 dB tienen confianzas de 0.15 a 1.00 y las 11 falsas alarmas de 0.17 a 0.39. Las dos poblaciones se solapan, así que bajar la P<sub>fa</sub> con la confianza cuesta P<sub>d</sub>.</p>
+      <div class="chart" role="img" aria-label="Exactitud sobre las 9600 señales de val: CNN sola 40.93 %, detector más CNN 39.76 %">
+        <h3>Exactitud sobre las señales de val</h3>
+        <div class="bg">
+          <span class="cat">CNN sola</span><div class="bs"><div class="b" style="--c:var(--cnn1);--w:40.93" title="CNN sola: 40.93 %"><span></span>40.93 %</div></div>
+          <span class="cat">detector + CNN</span><div class="bs"><div class="b" style="--c:var(--cnn1);--w:39.76" title="Detector + CNN: 39.76 %"><span></span>39.76 %</div></div>
+        </div>
+        <span class="axis">eje de 0 a 100 %</span>
+      </div>
     </div>
   </div>
+  <details class="more">
+    <summary>Lecturas</summary>
+    <div class="in">
+      <p class="note">Sin el ruido la exactitud es 40.93 % y no 48.59 %. De las 2318 señales que el detector calla, la CNN sola acertaba 112. El umbral 0.4 lleva a cero el ruido que sale como modulación, pero cuesta exactitud en todo el rango.</p>
+      <p class="note">El umbral no sale gratis: las señales detectadas a ≤ 0 dB tienen confianzas de 0.15 a 1.00 y las 11 falsas alarmas de 0.17 a 0.39. Las dos poblaciones se solapan, así que bajar la P<sub>fa</sub> con la confianza cuesta P<sub>d</sub>. Error medio de SNR calculado sobre 7279 filas.</p>
+    </div>
+  </details>
 </section>
 
 <!-- ============================= EXP. 4 ============================= -->
@@ -469,17 +707,44 @@ def estimar_snr_espectral(signal):
   <div class="block-head">
     <span class="label">Exp. 4 · <code>src/evaluacion.py</code> · <code>07_comparacion_test.ipynb</code> · <code>results/exp4_test.npz</code></span>
     <h2 id="h-exp4">Random Forest frente a CNN 1D en test</h2>
-    <p class="small" style="margin:0">Primera evaluación sobre <code>data/test</code> (11 200 observaciones, semilla 3). No se reentrena nada. Las probabilidades de los dos modelos se ponen en el orden de <code>CLASSES</code>: el RF se reordena por nombre, porque scikit-learn guarda las clases en orden alfabético.</p>
   </div>
   <div class="facts">
-    <span class="fact">exactitud en test: RF <b>35.80 %</b> · CNN <b>48.05 %</b></span>
+    <span class="fact">exactitud: RF <b>35.80 %</b> · CNN <b>48.05 %</b></span>
     <span class="fact">F1 macro: RF 0.35 · CNN 0.44</span>
     <span class="fact">la CNN gana en <b>15 de 16</b> niveles de E<sub>s</sub>/N<sub>0</sub></span>
-    <span class="fact">a 20 dB: RF 68.17 % · CNN 72.83 %</span>
-    <span class="fact">a −10 dB: los dos ≈ 4 %</span>
   </div>
   <div class="body">
     <div class="col">
+      <div class="chart" role="img" aria-label="Recall por clase en test, Random Forest frente a CNN 1D">
+        <h3>Recall por clase en test</h3>
+        <div class="legend"><span style="--c:var(--rf)">Random Forest</span><span style="--c:var(--cnn1)">CNN 1D</span></div>
+        <div class="bg">
+          <span class="cat">BPSK</span><div class="bs"><div class="b" style="--c:var(--rf);--w:64.62" title="RF: 64.62 %"><span></span>64.6</div><div class="b" style="--c:var(--cnn1);--w:69.75" title="CNN 1D: 69.75 %"><span></span>69.8</div></div>
+          <span class="cat">QPSK</span><div class="bs"><div class="b" style="--c:var(--rf);--w:25.62" title="RF: 25.62 %"><span></span>25.6</div><div class="b" style="--c:var(--cnn1);--w:47.38" title="CNN 1D: 47.38 %"><span></span>47.4</div></div>
+          <span class="cat">8PSK</span><div class="bs"><div class="b" style="--c:var(--rf);--w:25.81" title="RF: 25.81 %"><span></span>25.8</div><div class="b" style="--c:var(--cnn1);--w:44.44" title="CNN 1D: 44.44 %"><span></span>44.4</div></div>
+          <span class="cat">16QAM</span><div class="bs"><div class="b" style="--c:var(--rf);--w:15.50" title="RF: 15.50 %"><span></span>15.5</div><div class="b" style="--c:var(--cnn1);--w:2.31" title="CNN 1D: 2.31 %"><span></span>2.3</div></div>
+          <span class="cat">64QAM</span><div class="bs"><div class="b" style="--c:var(--rf);--w:15.25" title="RF: 15.25 %"><span></span>15.3</div><div class="b" style="--c:var(--cnn1);--w:51.94" title="CNN 1D: 51.94 %"><span></span>51.9</div></div>
+          <span class="cat">16APSK</span><div class="bs"><div class="b" style="--c:var(--rf);--w:25.56" title="RF: 25.56 %"><span></span>25.6</div><div class="b" style="--c:var(--cnn1);--w:27.38" title="CNN 1D: 27.38 %"><span></span>27.4</div></div>
+          <span class="cat">ruido</span><div class="bs"><div class="b" style="--c:var(--rf);--w:78.25" title="RF: 78.25 %"><span></span>78.3</div><div class="b" style="--c:var(--cnn1);--w:93.19" title="CNN 1D: 93.19 %"><span></span>93.2</div></div>
+        </div>
+        <span class="axis">% · 1600 observaciones por clase · 16QAM es la única clase en la que gana el RF</span>
+      </div>
+    </div>
+    <div class="col">
+      <figure>
+        <a class="img" href="figs/comparacion_test/01_exactitud_vs_esn0_test.png"><img src="figs/comparacion_test/01_exactitud_vs_esn0_test.png" alt="Exactitud de RF y CNN contra Es/N0 en test" loading="lazy"></a>
+        <figcaption>Exactitud contra E<sub>s</sub>/N<sub>0</sub> en test. A 20 dB: RF 68.17 %, CNN 72.83 %; a −10 dB, los dos ≈ 4 %.</figcaption>
+      </figure>
+      <figure>
+        <a class="img" href="figs/comparacion_test/02_confusion_porcentajes_test.png"><img src="figs/comparacion_test/02_confusion_porcentajes_test.png" alt="Matrices de confusión de RF y CNN en test, en porcentajes" loading="lazy"></a>
+        <figcaption>Confusión en test (% por fila): RF a la izquierda, CNN a la derecha.</figcaption>
+      </figure>
+    </div>
+  </div>
+  <details class="more">
+    <summary>Números exactos y tiempos</summary>
+    <div class="in">
+      <p class="note">Primera evaluación sobre <code>data/test</code> (11 200 observaciones, semilla 3), sin reentrenar. Las probabilidades de los dos modelos se ponen en el orden de <code>CLASSES</code>: el RF se reordena por nombre, porque scikit-learn guarda las clases en orden alfabético.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead><tr><th>Clase</th><th class="n">Recall RF</th><th class="n">Recall CNN</th></tr></thead>
@@ -492,7 +757,6 @@ def estimar_snr_espectral(signal):
             <tr><td>16APSK</td><td class="n">25.56 %</td><td class="n best">27.38 %</td></tr>
             <tr><td>ruido</td><td class="n">78.25 %</td><td class="n best">93.19 %</td></tr>
           </tbody>
-          <caption>1600 observaciones por clase. 16QAM es la única clase en la que el RF gana.</caption>
         </table>
       </div>
       <div class="tbl-wrap">
@@ -508,17 +772,7 @@ def estimar_snr_espectral(signal):
         </table>
       </div>
     </div>
-    <div class="col">
-      <figure>
-        <a class="img" href="figs/comparacion_test/01_exactitud_vs_esn0_test.png"><img src="figs/comparacion_test/01_exactitud_vs_esn0_test.png" alt="Exactitud de RF y CNN contra Es/N0 en test" loading="lazy"></a>
-        <figcaption>Exactitud contra E<sub>s</sub>/N<sub>0</sub> en test (600 señales por nivel; el ruido va aparte).</figcaption>
-      </figure>
-      <figure>
-        <a class="img" href="figs/comparacion_test/02_confusion_porcentajes_test.png"><img src="figs/comparacion_test/02_confusion_porcentajes_test.png" alt="Matrices de confusión de RF y CNN en test, en porcentajes" loading="lazy"></a>
-        <figcaption>Matrices de confusión en test (% por fila): RF a la izquierda, CNN a la derecha.</figcaption>
-      </figure>
-    </div>
-  </div>
+  </details>
 </section>
 
 <!-- ============================= EXP. 5 ============================= -->
@@ -526,16 +780,19 @@ def estimar_snr_espectral(signal):
   <div class="block-head">
     <span class="label">Exp. 5 · <code>08_robustez.ipynb</code> · sobre <code>results/exp4_test.npz</code></span>
     <h2 id="h-exp5">Robustez: exactitud por modulación y E<sub>s</sub>/N<sub>0</sub></h2>
-    <p class="small" style="margin:0">Las mismas predicciones de test, ahora separadas por modulación (100 muestras por punto). Cada curva se resume por el E<sub>s</sub>/N<sub>0</sub> en que cruza el 50 %, interpolando entre los dos niveles que lo rodean.</p>
   </div>
   <div class="facts">
-    <span class="fact">16QAM a ≥ 10 dB, CNN: <b>17 / 600</b> bien · 370 → 64QAM · 152 → 16APSK</span>
     <span class="fact">16QAM a 20 dB, CNN: recall <b>0 %</b></span>
-    <span class="fact">64QAM predicho a ≥ 10 dB: solo <b>45 %</b> correcto (482 / 1077)</span>
-    <span class="fact">±5 puntos cerca del 50 % → cruces ≈ ±1 dB</span>
+    <span class="fact">16QAM a ≥ 10 dB: 370 de 600 → 64QAM</span>
+    <span class="fact">CNN cruza el 50 % ≈ 6–7 dB antes en QPSK y 8PSK</span>
   </div>
-  <div class="body">
-    <div class="col">
+  <figure>
+    <a class="img" href="figs/robustez/01_accuracy_por_modulacion.png"><img src="figs/robustez/01_accuracy_por_modulacion.png" alt="Exactitud contra Es/N0 por modulación, RF y CNN" loading="lazy"></a>
+    <figcaption>Exactitud contra E<sub>s</sub>/N<sub>0</sub>, un panel por modulación, RF frente a CNN (100 muestras por punto).</figcaption>
+  </figure>
+  <details class="more">
+    <summary>Cruces del 50 % y lecturas</summary>
+    <div class="in">
       <div class="tbl-wrap">
         <table class="tbl">
           <thead><tr><th>Modulación</th><th class="n">Cruce 50 % RF</th><th class="n">Cruce 50 % CNN</th></tr></thead>
@@ -547,18 +804,12 @@ def estimar_snr_espectral(signal):
             <tr><td>64QAM</td><td class="n">no lo cruza</td><td class="n">2.67 dB*</td></tr>
             <tr><td>16QAM</td><td class="n">no lo cruza</td><td class="n">no lo cruza</td></tr>
           </tbody>
-          <caption>Resaltado: ventaja clara (≈ 6–7 dB). En BPSK y 16APSK la diferencia es menor de 2 dB, del orden de la incertidumbre. *El 64QAM de la CNN es un empate que la red resuelve siempre hacia 64QAM: parece bueno porque se traga al 16QAM.</caption>
+          <caption>Cruce interpolado entre los dos niveles que lo rodean; ±5 puntos cerca del 50 % → ≈ ±1 dB. En BPSK y 16APSK la diferencia es menor de 2 dB, del orden de la incertidumbre. *El 64QAM de la CNN parece bueno porque se traga al 16QAM.</caption>
         </table>
       </div>
-      <p class="note">El fallo de 16QAM no es ruido: a 20 dB el recall de la CNN es 0 %. El error es entre modulaciones. El RF tampoco separa las dos QAM (182 a 16QAM y 197 a 64QAM a ≥ 10 dB), pero reparte; la CNN empuja todo hacia 64QAM.</p>
+      <p class="note">16QAM a ≥ 10 dB, CNN: 17 de 600 bien, 370 → 64QAM, 152 → 16APSK. 64QAM predicho a ≥ 10 dB: solo 45 % correcto (482 / 1077). El fallo de 16QAM es entre modulaciones, no por ruido. El RF tampoco separa las dos QAM (182 a 16QAM y 197 a 64QAM a ≥ 10 dB), pero reparte; la CNN empuja todo hacia 64QAM.</p>
     </div>
-    <div class="col">
-      <figure>
-        <a class="img" href="figs/robustez/01_accuracy_por_modulacion.png"><img src="figs/robustez/01_accuracy_por_modulacion.png" alt="Exactitud contra Es/N0 por modulación, RF y CNN" loading="lazy"></a>
-        <figcaption>Exp. 5 · exactitud contra E<sub>s</sub>/N<sub>0</sub>, un panel por modulación, RF frente a CNN.</figcaption>
-      </figure>
-    </div>
-  </div>
+  </details>
 </section>
 
 <!-- ============================= EXP. 6 ============================= -->
@@ -566,46 +817,92 @@ def estimar_snr_espectral(signal):
   <div class="block-head">
     <span class="label">Exp. 6 · <code>src/dataset.py</code> · <code>generar_gnuradio.py</code> · <code>09_generalizacion.ipynb</code></span>
     <h2 id="h-exp6">Generalización a canales no vistos y a GNU Radio</h2>
-    <p class="small" style="margin:0">Los mismos modelos, sin reentrenar, frente a tres conjuntos nuevos de 11 200 observaciones cada uno: <b>ideal</b> (sin multitrayecto ni CFO), <b>exp6</b> (multitrayecto fuerte y CFO hasta 3·10<sup>−4</sup>) y <b>GNU Radio</b> (otro transmisor, con el canal de ideal). En ideal y exp6, fase y ganancia A se sortean igual que en train.</p>
+    <p class="small" style="margin:0">Los mismos modelos, sin reentrenar, ante tres conjuntos nuevos de 11 200 observaciones.</p>
   </div>
-  <div class="facts">
-    <span class="fact">exp6: retardos <b>0 / 2 / 4</b> muestras · <b>0 / −3 / −6</b> dB</span>
-    <span class="fact">dispersión rms ≈ <b>0.18 T</b> (train: ≈ 0.04 T)</span>
-    <span class="fact">SNR inst − nominal en exp6: de −23.4 a +9.6 dB</span>
-    <span class="fact">ruido: recall CNN ≈ 93–94 % en los cuatro conjuntos</span>
-    <span class="fact">GNU Radio: Multiply Const = √(10<sup>E<sub>s</sub>/N<sub>0</sub>/10</sup>/8)</span>
+  <div class="taps">
+    <div class="tap">
+      <b>train / test</b>
+      <svg viewBox="0 0 124 70" role="img" aria-label="Respuesta al impulso de train: trayectos en 0, 1 y 2 muestras con 0, −10 y −20 dB">
+        <line class="base" x1="6" y1="56" x2="118" y2="56"/>
+        <line class="stem" x1="14" y1="56" x2="14" y2="12"/><circle class="tip" cx="14" cy="12" r="3"/>
+        <line class="stem" x1="36" y1="56" x2="36" y2="51.6"/><circle class="tip" cx="36" cy="51.6" r="3"/>
+        <line class="stem" x1="58" y1="56" x2="58" y2="55.6"/><circle class="tip" cx="58" cy="55.6" r="3"/>
+        <text x="11" y="67">0</text><text x="33" y="67">1</text><text x="55" y="67">2</text><text x="77" y="67">3</text><text x="99" y="67">4</text>
+      </svg>
+      <span>0 / −10 / −20 dB · dispersión ≈ 0.04 T</span>
+    </div>
+    <div class="tap">
+      <b>ideal</b>
+      <svg viewBox="0 0 124 70" role="img" aria-label="Respuesta al impulso ideal: un solo trayecto en 0 muestras">
+        <line class="base" x1="6" y1="56" x2="118" y2="56"/>
+        <line class="stem" x1="14" y1="56" x2="14" y2="12"/><circle class="tip" cx="14" cy="12" r="3"/>
+        <text x="11" y="67">0</text><text x="33" y="67">1</text><text x="55" y="67">2</text><text x="77" y="67">3</text><text x="99" y="67">4</text>
+      </svg>
+      <span>sin multitrayecto ni CFO</span>
+    </div>
+    <div class="tap">
+      <b>exp6 (fuerte)</b>
+      <svg viewBox="0 0 124 70" role="img" aria-label="Respuesta al impulso de exp6: trayectos en 0, 2 y 4 muestras con 0, −3 y −6 dB">
+        <line class="base" x1="6" y1="56" x2="118" y2="56"/>
+        <line class="stem" x1="14" y1="56" x2="14" y2="12"/><circle class="tip" cx="14" cy="12" r="3"/>
+        <line class="stem" x1="58" y1="56" x2="58" y2="34"/><circle class="tip" cx="58" cy="34" r="3"/>
+        <line class="stem" x1="102" y1="56" x2="102" y2="45"/><circle class="tip" cx="102" cy="45" r="3"/>
+        <text x="11" y="67">0</text><text x="33" y="67">1</text><text x="55" y="67">2</text><text x="77" y="67">3</text><text x="99" y="67">4</text>
+      </svg>
+      <span>0 / −3 / −6 dB · ≈ 0.18 T · CFO hasta 3·10<sup>−4</sup></span>
+    </div>
+    <div class="tap">
+      <b>GNU Radio</b>
+      <svg viewBox="0 0 124 70" role="img" aria-label="GNU Radio usa el canal ideal: un solo trayecto">
+        <line class="base" x1="6" y1="56" x2="118" y2="56"/>
+        <line class="stem" x1="14" y1="56" x2="14" y2="12"/><circle class="tip" cx="14" cy="12" r="3"/>
+        <text x="11" y="67">0</text><text x="33" y="67">1</text><text x="55" y="67">2</text><text x="77" y="67">3</text><text x="99" y="67">4</text>
+      </svg>
+      <span>otro transmisor, con el canal de ideal</span>
+    </div>
   </div>
+  <p class="small" style="margin:-6px 0 0">Respuesta al impulso de cada canal: retardo en muestras (8 muestras = 1 símbolo T) y altura = potencia lineal de cada trayecto.</p>
   <div class="body">
     <div class="col">
-      <div class="tbl-wrap">
-        <table class="tbl">
-          <thead><tr><th>Canal</th><th class="n">N</th><th class="n">RF</th><th class="n">CNN</th></tr></thead>
-          <tbody>
-            <tr><td>ideal</td><td class="n">9600</td><td class="n">34.03 %</td><td class="n">45.35 %</td></tr>
-            <tr><td>el de train (test)</td><td class="n">9600</td><td class="n">28.73 %</td><td class="n">40.53 %</td></tr>
-            <tr><td>exp6 (fuerte)</td><td class="n">9600</td><td class="n">23.90 %</td><td class="n">36.36 %</td></tr>
-            <tr><td>exp6, |CFO| ≤ 10<sup>−4</sup></td><td class="n">3168</td><td class="n">27.34 %</td><td class="n">35.70 %</td></tr>
-            <tr><td>GNU Radio</td><td class="n">9600</td><td class="n">34.59 %</td><td class="n">46.98 %</td></tr>
-          </tbody>
-          <caption>Exactitud solo sobre las señales moduladas. Los dos modelos pierden ≈ 5 puntos con el canal fuerte y ganan ≈ 5 sin canal. Con el transmisor de GNU Radio quedan igual que en ideal: cambiar de transmisor no cuesta exactitud; el canal sí.</caption>
-        </table>
+      <div class="chart" role="img" aria-label="Exactitud sobre las señales moduladas por canal, Random Forest frente a CNN 1D">
+        <h3>Exactitud por canal (solo señales)</h3>
+        <div class="legend"><span style="--c:var(--rf)">Random Forest</span><span style="--c:var(--cnn1)">CNN 1D</span></div>
+        <div class="bg">
+          <span class="cat">ideal</span><div class="bs"><div class="b" style="--c:var(--rf);--w:34.03" title="RF: 34.03 %"><span></span>34.0</div><div class="b" style="--c:var(--cnn1);--w:45.35" title="CNN 1D: 45.35 %"><span></span>45.4</div></div>
+          <span class="cat">GNU Radio</span><div class="bs"><div class="b" style="--c:var(--rf);--w:34.59" title="RF: 34.59 %"><span></span>34.6</div><div class="b" style="--c:var(--cnn1);--w:46.98" title="CNN 1D: 46.98 %"><span></span>47.0</div></div>
+          <span class="cat">el de train (test)</span><div class="bs"><div class="b" style="--c:var(--rf);--w:28.73" title="RF: 28.73 %"><span></span>28.7</div><div class="b" style="--c:var(--cnn1);--w:40.53" title="CNN 1D: 40.53 %"><span></span>40.5</div></div>
+          <span class="cat">exp6</span><div class="bs"><div class="b" style="--c:var(--rf);--w:23.90" title="RF: 23.90 %"><span></span>23.9</div><div class="b" style="--c:var(--cnn1);--w:36.36" title="CNN 1D: 36.36 %"><span></span>36.4</div></div>
+          <span class="cat">exp6, |CFO| ≤ 10<sup>−4</sup></span><div class="bs"><div class="b" style="--c:var(--rf);--w:27.34" title="RF: 27.34 %"><span></span>27.3</div><div class="b" style="--c:var(--cnn1);--w:35.70" title="CNN 1D: 35.70 %"><span></span>35.7</div></div>
+        </div>
+        <span class="axis">% · cambiar de transmisor no cuesta exactitud; el canal sí</span>
       </div>
-      <div class="tbl-wrap">
-        <table class="tbl">
-          <thead><tr><th>Canal</th><th class="n">16QAM → 64QAM, CNN (≥ 10 dB)</th><th class="n">Recall 16QAM, CNN (≥ 10 dB)</th></tr></thead>
-          <tbody>
-            <tr><td>ideal</td><td class="n">63 %</td><td class="n">3.3 %</td></tr>
-            <tr><td>test</td><td class="n">62 %</td><td class="n">2.8 %</td></tr>
-            <tr><td>exp6</td><td class="n">79 %</td><td class="n">2.3 %</td></tr>
-            <tr><td>GNU Radio</td><td class="n">65 %</td><td class="n">4.5 %</td></tr>
-          </tbody>
-          <caption>El colapso 16QAM → 64QAM aparece también sin multitrayecto ni CFO y con otro transmisor: no lo causa ni el canal ni el generador.</caption>
-        </table>
+      <div class="chart" role="img" aria-label="Porcentaje de 16QAM que la CNN 1D manda a 64QAM a 10 dB o más, por canal">
+        <h3>16QAM → 64QAM con la CNN 1D (≥ 10 dB)</h3>
+        <div class="bg">
+          <span class="cat">ideal</span><div class="bs"><div class="b" style="--c:var(--cnn1);--w:63" title="ideal: 63 %"><span></span>63 %</div></div>
+          <span class="cat">test</span><div class="bs"><div class="b" style="--c:var(--cnn1);--w:62" title="test: 62 %"><span></span>62 %</div></div>
+          <span class="cat">exp6</span><div class="bs"><div class="b" style="--c:var(--cnn1);--w:79" title="exp6: 79 %"><span></span>79 %</div></div>
+          <span class="cat">GNU Radio</span><div class="bs"><div class="b" style="--c:var(--cnn1);--w:65" title="GNU Radio: 65 %"><span></span>65 %</div></div>
+        </div>
+        <span class="axis">el colapso aparece sin canal y con otro transmisor: no lo causa ni el canal ni el generador</span>
       </div>
     </div>
     <div class="col">
       <div class="shot">
-        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">src/dataset.py · perfiles de canal (extracto)</span></div>
+        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">Set de GNU Radio · radioml_tx.grc → generar_gnuradio.py</span></div>
+        <div class="flow">
+          <div class="r"><div class="n t m">modulación · E<sub>s</sub>/N<sub>0</sub> · semilla · largo<small>argumentos de línea de comandos</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m"><i>radioml_tx.grc (No GUI)</i>Constellation Modulator<small>la constelación de src/generator.py · sps = 8 · β = 0.35</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m">Multiply Const<small>√(10<sup>E<sub>s</sub>/N<sub>0</sub>/10</sup> / 8)</small></div><div class="s"><span class="h"></span><div class="n x">÷8: GNU Radio fija la potencia por muestra; generator.py, la energía por símbolo</div></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m"><i>generar_gnuradio.py</i>Un proceso nuevo por pareja<small>corta la salida en bloques de 1024</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n t m">11 200 observaciones</div></div>
+        </div>
+        <details class="code">
+          <summary>Ver el código · src/dataset.py · perfiles de canal</summary>
 <pre><code class="language-python">IDEAL_CFO_RANGE = (0.0, 0.0)
 
 # Retardos en muestras (con 8 muestras/símbolo, 4 muestras = T/2).
@@ -622,11 +919,31 @@ EXP6_PATH_POWERS_DB = (0.0, -3.0, -6.0)
 
 # Solo hay desvanecimiento multitrayecto si el perfil lo define.
 fading = multipath_status == "defined"</code></pre>
+        </details>
       </div>
-      <p class="note">Con el CFO de exp6 limitado al rango de train, la CNN no se recupera (36.36 % → 35.70 %): para ella, la caída viene del multitrayecto, no del CFO. El RF sí recupera una parte (23.90 % → 27.34 %). Es una lectura con un solo corte; falta confirmarla.</p>
-      <p class="small" style="margin:0"><b>Set de GNU Radio.</b> <code>radioml_tx.grc</code> (No GUI) genera con el <i>Constellation Modulator</i> (sps = 8, β = 0.35) la constelación de <code>src/generator.py</code>; modulación, E<sub>s</sub>/N<sub>0</sub>, semilla y largo son argumentos de línea de comandos. <code>generar_gnuradio.py</code> lo corre una vez por pareja, en un proceso nuevo, y corta la salida en observaciones de 1024 muestras. GNU Radio fija la potencia por <i>muestra</i> y <code>generator.py</code> la energía por <i>símbolo</i>: de ahí el factor 1/√8. Sin ruido, QPSK, 64QAM y 16APSK dan E<sub>s</sub> = 0.998 ± 0.004. El estimador espectral queda a −0.06…−0.02 dB del nominal entre 10 y 20 dB (99.8 % de las observaciones dentro de ±1 dB).</p>
     </div>
   </div>
+  <details class="more">
+    <summary>Números exactos y lecturas</summary>
+    <div class="in">
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Canal</th><th class="n">N</th><th class="n">RF</th><th class="n">CNN</th><th class="n">Recall 16QAM, CNN (≥ 10 dB)</th></tr></thead>
+          <tbody>
+            <tr><td>ideal</td><td class="n">9600</td><td class="n">34.03 %</td><td class="n">45.35 %</td><td class="n">3.3 %</td></tr>
+            <tr><td>el de train (test)</td><td class="n">9600</td><td class="n">28.73 %</td><td class="n">40.53 %</td><td class="n">2.8 %</td></tr>
+            <tr><td>exp6 (fuerte)</td><td class="n">9600</td><td class="n">23.90 %</td><td class="n">36.36 %</td><td class="n">2.3 %</td></tr>
+            <tr><td>exp6, |CFO| ≤ 10<sup>−4</sup></td><td class="n">3168</td><td class="n">27.34 %</td><td class="n">35.70 %</td><td class="n">—</td></tr>
+            <tr><td>GNU Radio</td><td class="n">9600</td><td class="n">34.59 %</td><td class="n">46.98 %</td><td class="n">4.5 %</td></tr>
+          </tbody>
+          <caption>Exactitud solo sobre las señales moduladas. Los dos modelos pierden ≈ 5 puntos con el canal fuerte y ganan ≈ 5 sin canal.</caption>
+        </table>
+      </div>
+      <p class="note">En ideal y exp6, fase y ganancia A se sortean igual que en train. SNR instantáneo − nominal en exp6: de −23.4 a +9.6 dB. Ruido: recall de la CNN ≈ 93–94 % en los cuatro conjuntos.</p>
+      <p class="note">Con el CFO de exp6 limitado al rango de train, la CNN no se recupera (36.36 % → 35.70 %): para ella, la caída viene del multitrayecto, no del CFO. El RF sí recupera una parte (23.90 % → 27.34 %). Es una lectura con un solo corte; falta confirmarla.</p>
+      <p class="note">GNU Radio, sin ruido: QPSK, 64QAM y 16APSK dan E<sub>s</sub> = 0.998 ± 0.004. El estimador espectral queda a −0.06…−0.02 dB del nominal entre 10 y 20 dB (99.8 % de las observaciones dentro de ±1 dB).</p>
+    </div>
+  </details>
 </section>
 
 <!-- ============================ CNN 2D ============================ -->
@@ -634,22 +951,39 @@ fading = multipath_status == "defined"</code></pre>
   <div class="block-head">
     <span class="label">Bloque 5b · <code>src/constelacion.py</code> · <code>src/models.py</code> · <code>src/entrenar_cnn2d.py</code> · <code>10_cnn_2d.ipynb</code></span>
     <h2 id="h-cnn2d">CNN 2D sobre la constelación <span class="tag-wip">falta: sobreajuste</span></h2>
-    <p class="small" style="margin:0">La idea: darle a la red la constelación ya recuperada en vez del I/Q crudo, porque ahí 16QAM y 64QAM tienen rejillas distintas. Cada observación pasa por filtro acoplado RRC → fase de muestreo de máxima energía (118 símbolos) → normalización RMS → corrección de CFO y fase con la línea espectral de s<sup>M</sup> → histograma 2D de 32 × 32 en [−1.5, 1.5].</p>
+    <p class="small" style="margin:0">Darle a la red la constelación ya recuperada, donde 16QAM y 64QAM tienen rejillas distintas.</p>
   </div>
   <div class="facts">
-    <span class="fact">imágenes 32 × 32 para train / val / test / ideal / exp6</span>
-    <span class="fact"><b>0.5–0.7 ms</b> por observación para armar la imagen</span>
-    <span class="fact">sin línea espectral (M = 0): no se corrige el CFO</span>
-    <span class="fact">red: 3 conv 3×3 + lineal 4096→7 · <b>51 975</b> parámetros</span>
     <span class="fact">recall 16QAM (≥ 10 dB, test): <b>2.8 % → 72.7 %</b></span>
-    <span class="fact">exactitud en test: <b>49.14 %</b> (CNN 1D 48.05 %) · F1 macro <b>0.50</b></span>
     <span class="fact">señales a 20 dB: <b>91.8 %</b> (CNN 1D 72.8 %)</span>
+    <span class="fact">F1 macro <b>0.50</b> (CNN 1D 0.44)</span>
     <span class="fact">recall ruido: 68.8 % (CNN 1D 93.2 %)</span>
   </div>
   <div class="body">
     <div class="col">
       <div class="shot">
-        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">src/constelacion.py · simbolos_corregidos() · imagen_constelacion()</span></div>
+        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">simbolos_corregidos() → imagen_constelacion() → CNN 2D</span></div>
+        <div class="flow">
+          <div class="r"><div class="n t m">obs: 1024 muestras I/Q</div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m"><i>filtro_adaptado()</i>Filtro acoplado RRC</div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m"><i>temporizacion()</i>Fase de muestreo de máxima energía<small>118 símbolos</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m"><i>normalizar_rms()</i>Normalización RMS</div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n d m"><i>elegir_m()</i>¿hay línea espectral en s<sup>M</sup>?</div><div class="s"><span class="h" data-l="no"></span><div class="n x">M = 0: no se corrige; mejor eso que un CFO falso</div></div></div>
+          <div class="r"><div class="v" data-l="sí"></div></div>
+          <div class="r"><div class="n m">Quitar CFO y fase<small>s·e<sup>−j2π·cfo·n</sup>, luego θ de la media de s<sup>M</sup></small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m"><i>imagen_constelacion()</i>Histograma 2D de 32 × 32<small>en [−1.5, 1.5] · fracción de símbolos por píxel</small></div></div>
+          <div class="r"><div class="v" data-l="0.5–0.7 ms"></div></div>
+          <div class="r"><div class="n m">CNN 2D<small>3 conv 3×3 + lineal 4096 → 7 · 51 975 parámetros</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n t m">7 puntuaciones</div></div>
+        </div>
+        <details class="code">
+          <summary>Ver el código · src/constelacion.py</summary>
 <pre><code class="language-python">def simbolos_corregidos(obs):
     """Recupera 118 símbolos complejos de una observación I/Q de 1024 muestras."""
     z = filtro_adaptado(a_complejo(obs))
@@ -680,13 +1014,47 @@ def imagen_constelacion(obs, bins=N_BINS, rango=RANGO_IMAGEN):
     )
     # Fracción de símbolos por píxel; .T deja [Q, I] como espera imshow.
     return (conteo / s.size).T.astype(np.float32)</code></pre>
+        </details>
       </div>
     </div>
     <div class="col">
       <figure>
         <a class="img" href="figs/cnn2d/01_imagenes_por_clase.png"><img src="figs/cnn2d/01_imagenes_por_clase.png" alt="Imágenes de constelación 32 por 32 de las seis modulaciones en train a 20 dB" loading="lazy"></a>
-        <figcaption>Imágenes 32 × 32 en train a 20 dB, 8 observaciones sumadas por clase. 16QAM ya muestra su rejilla de 4 × 4; 64QAM todavía no muestra la suya.</figcaption>
+        <figcaption>Lo que ve la red: imágenes 32 × 32 a 20 dB. 16QAM ya muestra su rejilla de 4 × 4; 64QAM todavía no.</figcaption>
       </figure>
+      <figure>
+        <a class="img" href="figs/cnn2d/02_curvas_entrenamiento.png"><img src="figs/cnn2d/02_curvas_entrenamiento.png" alt="Curvas de pérdida y exactitud de la CNN 2D por época, comparadas con la CNN 1D" loading="lazy"></a>
+        <figcaption>Sobreajuste: la pérdida de val es mínima en la época 3 y después sube.</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="body">
+    <div class="col">
+      <div class="chart" role="img" aria-label="Comparación en test de Random Forest, CNN 1D y CNN 2D">
+        <h3>En test: los tres modelos</h3>
+        <div class="legend"><span style="--c:var(--rf)">Random Forest</span><span style="--c:var(--cnn1)">CNN 1D</span><span style="--c:var(--cnn2)">CNN 2D</span></div>
+        <div class="bg">
+          <span class="cat">Exactitud global</span><div class="bs"><div class="b" style="--c:var(--rf);--w:35.80" title="RF: 35.80 %"><span></span>35.8</div><div class="b" style="--c:var(--cnn1);--w:48.05" title="CNN 1D: 48.05 %"><span></span>48.1</div><div class="b" style="--c:var(--cnn2);--w:49.14" title="CNN 2D: 49.14 %"><span></span>49.1</div></div>
+          <span class="cat">Señales a 20 dB</span><div class="bs"><div class="b" style="--c:var(--rf);--w:68.2" title="RF: 68.2 %"><span></span>68.2</div><div class="b" style="--c:var(--cnn1);--w:72.8" title="CNN 1D: 72.8 %"><span></span>72.8</div><div class="b" style="--c:var(--cnn2);--w:91.8" title="CNN 2D: 91.8 %"><span></span>91.8</div></div>
+          <span class="cat">16QAM ≥ 10 dB</span><div class="bs"><div class="b" style="--c:var(--rf);--w:30.3" title="RF: 30.3 %"><span></span>30.3</div><div class="b" style="--c:var(--cnn1);--w:2.8" title="CNN 1D: 2.8 %"><span></span>2.8</div><div class="b" style="--c:var(--cnn2);--w:72.7" title="CNN 2D: 72.7 %"><span></span>72.7</div></div>
+          <span class="cat">64QAM ≥ 10 dB</span><div class="bs"><div class="b" style="--c:var(--rf);--w:30.8" title="RF: 30.8 %"><span></span>30.8</div><div class="b" style="--c:var(--cnn1);--w:80.3" title="CNN 1D: 80.3 %"><span></span>80.3</div><div class="b" style="--c:var(--cnn2);--w:56.3" title="CNN 2D: 56.3 %"><span></span>56.3</div></div>
+          <span class="cat">16APSK ≥ 10 dB</span><div class="bs"><div class="b" style="--c:var(--rf);--w:54.7" title="RF: 54.7 %"><span></span>54.7</div><div class="b" style="--c:var(--cnn1);--w:58.3" title="CNN 1D: 58.3 %"><span></span>58.3</div><div class="b" style="--c:var(--cnn2);--w:84.5" title="CNN 2D: 84.5 %"><span></span>84.5</div></div>
+          <span class="cat">Recall ruido</span><div class="bs"><div class="b" style="--c:var(--rf);--w:78.2" title="RF: 78.2 %"><span></span>78.2</div><div class="b" style="--c:var(--cnn1);--w:93.2" title="CNN 1D: 93.2 %"><span></span>93.2</div><div class="b" style="--c:var(--cnn2);--w:68.8" title="CNN 2D: 68.8 %"><span></span>68.8</div></div>
+        </div>
+        <span class="axis">% · recall por clase salvo «exactitud global» y «señales a 20 dB»</span>
+      </div>
+    </div>
+    <div class="col">
+      <figure>
+        <a class="img" href="figs/cnn2d/03_matriz_confusion_test.png"><img src="figs/cnn2d/03_matriz_confusion_test.png" alt="Matriz de confusión de la CNN 2D en test, fracción por fila" loading="lazy"></a>
+        <figcaption>CNN 2D en test: 16QAM y 64QAM ya se separan; el costo queda en la clase ruido.</figcaption>
+      </figure>
+    </div>
+  </div>
+  <details class="more">
+    <summary>Números exactos, tiempos y lecturas</summary>
+    <div class="in">
+      <p class="note">Imágenes 32 × 32 para train / val / test / ideal / exp6. Test: las mismas 11 200 observaciones del Exp. 4, con las filas en el mismo orden (<code>results/cnn2d_test.npz</code>). La época 3 se eligió mirando val; test no se había tocado.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead><tr><th>Val</th><th class="n">CNN 1D</th><th class="n">CNN 2D</th></tr></thead>
@@ -698,21 +1066,9 @@ def imagen_constelacion(obs, bins=N_BINS, rango=RANGO_IMAGEN):
             <tr><td>Recall 64QAM, ≥ 10 dB</td><td class="n">77.2 %</td><td class="n">57.0 %</td></tr>
             <tr><td>Recall ruido</td><td class="n">94.6 %</td><td class="n">68.3 %</td></tr>
           </tbody>
-          <caption>Con la constelación recuperada, el colapso 16QAM → 64QAM desaparece: era de la representación, no de la física. El global casi no cambia porque la red 2D pierde en la clase ruido.</caption>
+          <caption>Con la constelación recuperada, el colapso 16QAM → 64QAM desaparece: era de la representación, no de la física. Sin promedio global, la capa lineal (28 679 parámetros) memoriza train; la CNN 1D, con 13 591, no sobreajustó.</caption>
         </table>
       </div>
-      <figure>
-        <a class="img" href="figs/cnn2d/02_curvas_entrenamiento.png"><img src="figs/cnn2d/02_curvas_entrenamiento.png" alt="Curvas de pérdida y exactitud de la CNN 2D por época, comparadas con la CNN 1D" loading="lazy"></a>
-        <figcaption>La pérdida de val es mínima en la época 3 y después sube mientras la de train baja: sobreajuste. Sin promedio global, la capa lineal (28 679 parámetros) memoriza train. La CNN 1D, con 13 591 parámetros, no sobreajustó.</figcaption>
-      </figure>
-    </div>
-  </div>
-  <div class="block-head" style="margin-top:24px">
-    <h3 style="margin:0">En test</h3>
-    <p class="small" style="margin:0">Las mismas 11 200 observaciones del Exp. 4, con las filas en el mismo orden (<code>results/cnn2d_test.npz</code>). La época 3 se eligió mirando val; test no se había tocado.</p>
-  </div>
-  <div class="body">
-    <div class="col">
       <div class="tbl-wrap">
         <table class="tbl">
           <thead><tr><th>Test</th><th class="n">RF</th><th class="n">CNN 1D</th><th class="n">CNN 2D</th></tr></thead>
@@ -742,19 +1098,13 @@ def imagen_constelacion(obs, bins=N_BINS, rango=RANGO_IMAGEN):
             <tr><td>CNN 1D</td><td>lote de 256</td><td class="n best">0.215</td><td class="n">0.282</td></tr>
             <tr><td>CNN 2D</td><td>lote de 256</td><td class="n">0.786</td><td class="n">0.866</td></tr>
           </tbody>
-          <caption>Mismas condiciones del Exp. 4 (Ryzen 7 5700U, 1 hilo, las mismas 200 observaciones). Una a una, la CNN 2D tarda 1.7 veces lo de la CNN 1D y el 60 % se va en armar la imagen. En lote es la más lenta: el lote reparte el costo de la red, pero las imágenes se siguen armando una por una con NumPy.</caption>
+          <caption>Mismas condiciones del Exp. 4. Una a una, la CNN 2D tarda 1.7 veces lo de la CNN 1D y el 60 % se va en armar la imagen. En lote es la más lenta: las imágenes se siguen armando una por una con NumPy.</caption>
         </table>
       </div>
+      <p class="note"><b>16QAM y 64QAM ya se separan.</b> De las 600 16QAM con ≥ 10 dB, 436 aciertan y 59 van a 64QAM (la CNN 1D mandaba 370); a 20 dB el recall es 95 %. De las predicciones de 64QAM con ≥ 10 dB, el 65 % es correcto, frente al 44 % de la CNN 1D.</p>
+      <p class="note"><b>El costo sigue en la clase ruido.</b> Del ruido real, 1101 de 1600 se reconocen; de los 499 errores, 167 van a 16QAM y 102 a 16APSK. Sigue sin probarse por qué (hipótesis de val: la imagen de ruido se parece a la de una señal a bajo SNR). Sin línea espectral (M = 0) no se corrige el CFO.</p>
     </div>
-    <div class="col">
-      <figure>
-        <a class="img" href="figs/cnn2d/03_matriz_confusion_test.png"><img src="figs/cnn2d/03_matriz_confusion_test.png" alt="Matriz de confusión de la CNN 2D en test, fracción por fila" loading="lazy"></a>
-        <figcaption>CNN 2D en test, todas las E<sub>s</sub>/N<sub>0</sub> (fracción por fila). Del ruido real, 1101 de 1600 se reconocen; de los 499 errores, 167 van a 16QAM y 102 a 16APSK.</figcaption>
-      </figure>
-      <p class="note"><b>16QAM y 64QAM ya se separan.</b> De las 600 16QAM con ≥ 10 dB, 436 aciertan y 59 van a 64QAM (la CNN 1D mandaba 370); a 20 dB el recall es 95 %. 64QAM deja de ser la clase «cajón»: de sus predicciones con ≥ 10 dB, el 65 % es correcto, frente al 44 % de la CNN 1D.</p>
-      <p class="note"><b>El costo sigue en la clase ruido.</b> El ruido que no reconoce se va sobre todo a 16QAM y 16APSK. Sigue sin probarse por qué (hipótesis de val: la imagen de ruido se parece a la de una señal a bajo SNR).</p>
-    </div>
-  </div>
+  </details>
 </section>
 
 <!-- ============================= JETSON ============================= -->
@@ -762,39 +1112,57 @@ def imagen_constelacion(obs, bins=N_BINS, rango=RANGO_IMAGEN):
   <div class="block-head">
     <span class="label">Demo · <code>jetson/preparar_paquete.py</code> · <code>jetson/inferencia_jetson.py</code> · <code>results/jetson_resultados.json</code></span>
     <h2 id="h-jetson">Inferencia en la Jetson Nano</h2>
-    <p class="small" style="margin:0">Las dos CNN corren en una Jetson Nano (Ubuntu 18.04, Python 3.6.9, NumPy 1.13.3, PyTorch 1.10, modo MAXN). Los pesos viajan como <code>.npz</code> de NumPy, no como <code>.pt</code>: un <code>.pt</code> de PyTorch 2.x puede no cargar en el 1.10. El paquete lleva 1 de cada 10 filas de test (1120) con las predicciones del PC.</p>
   </div>
   <div class="facts">
     <span class="fact">coinciden con el PC: <b>1120 de 1120</b>, las dos redes, en CPU y GPU</span>
-    <span class="fact">CPU de la Jetson: 10–17× más lenta que el Ryzen</span>
     <span class="fact">CNN 1D por lote en GPU: <b>0.26 ms</b> (Ryzen 0.21)</span>
-    <span class="fact">CNN 2D: 6.3 de 10 ms se van en armar la imagen</span>
+    <span class="fact">≈ <b>3900</b> observaciones/s en un equipo de ≈ 10 W</span>
   </div>
   <div class="body">
     <div class="col">
-      <div class="tbl-wrap">
-        <table class="tbl">
-          <thead><tr><th>ms por observación (media)</th><th class="n">Ryzen CPU</th><th class="n">Jetson CPU</th><th class="n">Jetson GPU</th></tr></thead>
-          <tbody>
-            <tr><td>CNN 1D, una a una</td><td class="n best">0.36</td><td class="n">4.16</td><td class="n">3.72</td></tr>
-            <tr><td>CNN 1D, lote de 256</td><td class="n best">0.21</td><td class="n">3.58</td><td class="n">0.26</td></tr>
-            <tr><td>CNN 2D, una a una</td><td class="n best">1.07</td><td class="n">9.98</td><td class="n">9.46</td></tr>
-            <tr><td>&nbsp;&nbsp;solo armar la imagen</td><td class="n best">0.64</td><td class="n">6.29</td><td class="n">6.58</td></tr>
-            <tr><td>CNN 2D, lote de 256</td><td class="n best">0.67</td><td class="n">8.54</td><td class="n">5.88</td></tr>
-          </tbody>
-          <caption>Mismo script en las dos máquinas, 1 hilo de PyTorch. La GPU solo ayuda por lote: una a una domina el costo fijo de copiar a la GPU y lanzar cada capa. En la CNN 2D la imagen se arma con NumPy en la CPU, haga lo que haga la red.</caption>
-        </table>
+      <div class="shot">
+        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">preparar_paquete.py (PC) → inferencia_jetson.py (Jetson)</span></div>
+        <div class="flow">
+          <div class="r"><div class="n t m">CNN 1D y CNN 2D entrenadas (PC)</div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m">Pesos a .npz de NumPy<small>no .pt: un .pt de PyTorch 2.x puede no cargar en el 1.10</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n m">+ 1 de cada 10 filas de test<small>1120 observaciones con las predicciones del PC</small></div></div>
+          <div class="r"><div class="v" data-l="radioml_jetson.tar.gz"></div></div>
+          <div class="r"><div class="n m">Jetson Nano · modo MAXN<small>Ubuntu 18.04 · Python 3.6.9 · NumPy 1.13.3 · PyTorch 1.10</small></div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n d m">¿predicción = la del PC?</div></div>
+          <div class="r"><div class="v" data-l="1120 / 1120"></div></div>
+          <div class="r"><div class="n t m">tiempos en CPU y GPU</div></div>
+        </div>
       </div>
-      <p class="note">El argumento a favor de la Jetson no es la velocidad, sino clasificar en un equipo embebido de unos 10 W: con lotes en la GPU, la CNN 1D procesa unas 3900 observaciones por segundo (unos 4 millones de muestras por segundo). No se midió el consumo de ninguno de los dos equipos.</p>
     </div>
     <div class="col">
-      <p class="small" style="margin:0 0 8px"><b>Trabajo a futuro</b></p>
+      <div class="chart" role="img" aria-label="Milisegundos por observación en Ryzen CPU, Jetson CPU y Jetson GPU">
+        <h3>ms por observación (menos es mejor)</h3>
+        <div class="legend"><span style="--c:var(--ryzen)">Ryzen CPU</span><span style="--c:var(--jcpu)">Jetson CPU</span><span style="--c:var(--jgpu)">Jetson GPU</span></div>
+        <div class="bg">
+          <span class="cat">CNN 1D, una a una</span><div class="bs"><div class="b" style="--c:var(--ryzen);--w:3.6" title="Ryzen CPU: 0.36 ms"><span></span>0.36</div><div class="b" style="--c:var(--jcpu);--w:41.6" title="Jetson CPU: 4.16 ms"><span></span>4.16</div><div class="b" style="--c:var(--jgpu);--w:37.2" title="Jetson GPU: 3.72 ms"><span></span>3.72</div></div>
+          <span class="cat">CNN 1D, lote de 256</span><div class="bs"><div class="b" style="--c:var(--ryzen);--w:2.1" title="Ryzen CPU: 0.21 ms"><span></span>0.21</div><div class="b" style="--c:var(--jcpu);--w:35.8" title="Jetson CPU: 3.58 ms"><span></span>3.58</div><div class="b" style="--c:var(--jgpu);--w:2.6" title="Jetson GPU: 0.26 ms"><span></span>0.26</div></div>
+          <span class="cat">CNN 2D, una a una</span><div class="bs"><div class="b" style="--c:var(--ryzen);--w:10.7" title="Ryzen CPU: 1.07 ms"><span></span>1.07</div><div class="b" style="--c:var(--jcpu);--w:99.8" title="Jetson CPU: 9.98 ms"><span></span>9.98</div><div class="b" style="--c:var(--jgpu);--w:94.6" title="Jetson GPU: 9.46 ms"><span></span>9.46</div></div>
+          <span class="cat">solo armar la imagen</span><div class="bs"><div class="b" style="--c:var(--ryzen);--w:6.4" title="Ryzen CPU: 0.64 ms"><span></span>0.64</div><div class="b" style="--c:var(--jcpu);--w:62.9" title="Jetson CPU: 6.29 ms"><span></span>6.29</div><div class="b" style="--c:var(--jgpu);--w:65.8" title="Jetson GPU: 6.58 ms"><span></span>6.58</div></div>
+          <span class="cat">CNN 2D, lote de 256</span><div class="bs"><div class="b" style="--c:var(--ryzen);--w:6.7" title="Ryzen CPU: 0.67 ms"><span></span>0.67</div><div class="b" style="--c:var(--jcpu);--w:85.4" title="Jetson CPU: 8.54 ms"><span></span>8.54</div><div class="b" style="--c:var(--jgpu);--w:58.8" title="Jetson GPU: 5.88 ms"><span></span>5.88</div></div>
+        </div>
+        <span class="axis">eje de 0 a 10 ms · la GPU solo ayuda por lote</span>
+      </div>
+    </div>
+  </div>
+  <details class="more">
+    <summary>Lecturas y trabajo a futuro</summary>
+    <div class="in">
+      <p class="note">Mismo script en las dos máquinas, 1 hilo de PyTorch. La CPU de la Jetson es 10–17× más lenta que el Ryzen. Una a una domina el costo fijo de copiar a la GPU y lanzar cada capa. En la CNN 2D la imagen se arma con NumPy en la CPU (6.3 de 10 ms), haga lo que haga la red.</p>
+      <p class="note">El argumento a favor de la Jetson no es la velocidad, sino clasificar en un equipo embebido de unos 10 W: con lotes en la GPU, la CNN 1D procesa unas 3900 observaciones por segundo (unos 4 millones de muestras por segundo). No se midió el consumo de ninguno de los dos equipos.</p>
       <p class="note"><b>TensorRT:</b> compilar las redes con el optimizador de NVIDIA, que fusiona capas y reduce el costo fijo por llamada, justo lo que hoy domina una a una.</p>
       <p class="note"><b>FP16:</b> la GPU de la Jetson hace el doble de operaciones por ciclo en media precisión. Hay que comprobar que las predicciones no cambien.</p>
       <p class="note"><b>Imagen en la GPU con CUDA:</b> filtro acoplado, CFO e histograma como operaciones de PyTorch, para que la CNN 2D deje de depender de NumPy en la CPU.</p>
       <p class="note"><b>Relojes fijos y energía:</b> <code>sudo jetson_clocks</code>, y medir la potencia con <code>tegrastats</code> (Jetson) y RAPL (PC) para comparar mJ por observación en vez de suponer los 10 W.</p>
     </div>
-  </div>
+  </details>
 </section>
 
 <!-- ============================== CHAT ============================== -->
@@ -802,43 +1170,35 @@ def imagen_constelacion(obs, bins=N_BINS, rango=RANGO_IMAGEN):
   <div class="block-head">
     <span class="label">Desafío · <code>chat/herramientas.py</code> · <code>chat/consultas.py</code> · <code>chat/prueba_conexion.py</code></span>
     <h2 id="h-chat">Chat con la data del desafío <span class="tag-wip">en curso: paso 3 de 3</span></h2>
-    <p class="small" style="margin:0">Un LLM (Claude) responde preguntas en español sobre las señales del desafío. El LLM no ve las muestras I/Q ni clasifica nada: la CNN 2D sola, a través de <code>analizar()</code>, analiza cada observación una vez y guarda una tabla; el LLM solo llama a funciones de Python que consultan esa tabla (<em>tool use</em>) y explica lo que devuelven. Mientras no llegue la data del desafío, se usa <code>data/test</code>.</p>
+    <p class="small" style="margin:0">Claude no ve las muestras I/Q ni clasifica: consulta una tabla que la CNN 2D llenó una sola vez.</p>
+  </div>
+  <div class="chain" aria-label="Pasos del chat">
+    <a href="#chat"><span class="label">Paso 1 · hecho</span><b>tabla_de()</b><span class="small">analizar(obs, cnn2d) en cada fila → results/chat_test.csv</span></a><span class="arrow">→</span>
+    <a href="#chat"><span class="label">Paso 2 · hecho</span><b>Consultas</b><span class="small">analizar_senal(i) · resumen(…) · motivo()</span></a><span class="arrow">→</span>
+    <a href="#chat" class="wip"><span class="label">Paso 3.1 · sin correr</span><b>Prueba de API</b><span class="small">tokens y costo · falta la clave</span></a><span class="arrow">→</span>
+    <a href="#chat" class="wip"><span class="label">Pasos 3.2–3.6 · pendiente</span><b>Chat con herramientas</b><span class="small">instrucciones, terminal, preguntas trampa</span></a>
   </div>
   <div class="facts">
-    <span class="fact">tabla de <b>11 200</b> filas en <b>10 s</b> (PyTorch con varios hilos)</span>
-    <span class="fact">el chat <b>no</b> lee <code>meta.csv</code>: en el desafío no hay etiquetas</span>
+    <span class="fact">tabla de <b>11 200</b> filas en <b>10 s</b></span>
+    <span class="fact">el chat <b>no</b> lee <code>meta.csv</code></span>
     <span class="fact">16QAM con confianza ≥ 0.8: <b>314 de 315</b> correctas</span>
     <span class="fact">modelo: Claude Opus 5.5 por API</span>
   </div>
   <div class="body">
     <div class="col">
-      <div class="tbl-wrap">
-        <table class="tbl">
-          <thead><tr><th>Paso</th><th>Qué hace</th><th>Estado</th></tr></thead>
-          <tbody>
-            <tr><td>1</td><td><code>tabla_de()</code>: corre <code>analizar(obs, cnn2d)</code> sobre cada fila y guarda <code>results/chat_test.csv</code></td><td>Hecho</td></tr>
-            <tr><td>2</td><td><code>analizar_senal(i)</code>, <code>resumen(clase, conf_min, snr_min, snr_max)</code> y <code>motivo()</code></td><td>Hecho</td></tr>
-            <tr><td>3.1</td><td>Una llamada de prueba a la API, sin herramientas, midiendo tokens y costo</td><td>Escrito, sin correr (falta la clave)</td></tr>
-            <tr><td>3.2–3.6</td><td>Herramientas para Claude, instrucciones del sistema, chat en terminal y preguntas de prueba (incluidas preguntas trampa)</td><td>Pendiente</td></tr>
-          </tbody>
-          <caption>La tabla se calcula una vez y se consulta muchas: el LLM no vuelve a correr la CNN en cada pregunta, y cada respuesta de una herramienta es un diccionario pequeño, porque todo lo que el LLM lee cuesta tokens.</caption>
-        </table>
-      </div>
-      <div class="tbl-wrap">
-        <table class="tbl">
-          <thead><tr><th>Qué eran las 5 270 «ruido»</th><th class="n">Detector</th><th class="n">CNN 2D</th><th class="n">Total</th></tr></thead>
-          <tbody>
-            <tr><td>Ruido real</td><td class="n">1 577</td><td class="n">21</td><td class="n best">1 598</td></tr>
-            <tr><td>Señales bajo 0 dB</td><td class="n">1 853</td><td class="n">724</td><td class="n">2 577</td></tr>
-            <tr><td>Señales ≥ 0 dB</td><td class="n">392</td><td class="n">703</td><td class="n">1 095</td></tr>
-          </tbody>
-          <caption>Test, CNN 2D sola (<code>models/cnn2d.pt</code>). Las etiquetas se usaron solo para esta verificación, no en el chat. El ruido real casi siempre se reconoce (1 598 de 1 600). Las 703 señales ≥ 0 dB que el detector sí vio y la CNN 2D vetó son el costo de que ella sola decida si hay señal. La red se entrenó con v2 (desde 0 dB), así que las señales bajo 0 dB de test no las vio nunca.</caption>
-        </table>
-      </div>
-    </div>
-    <div class="col">
       <div class="shot">
-        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">chat/consultas.py · motivo()</span></div>
+        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">chat/consultas.py · motivo(fila)</span></div>
+        <div class="flow">
+          <div class="r"><div class="n t m">fila de la tabla</div></div>
+          <div class="r"><div class="v"></div></div>
+          <div class="r"><div class="n d m">¿hay_senal?</div><div class="s"><span class="h" data-l="sí"></span><div class="n x">snr_db = None → SNR bajo el piso (−20 dB); si no → detectada y clasificada</div></div></div>
+          <div class="r"><div class="v" data-l="no"></div></div>
+          <div class="r"><div class="n d m">¿confianza = None?</div><div class="s"><span class="h" data-l="sí"></span><div class="n x">el detector no vio señal; la CNN no corrió</div></div></div>
+          <div class="r"><div class="v" data-l="no"></div></div>
+          <div class="r"><div class="n t m">el detector vio energía, pero la CNN la clasificó como ruido</div></div>
+        </div>
+        <details class="code">
+          <summary>Ver el código · chat/consultas.py · motivo()</summary>
 <pre><code class="language-python">def motivo(fila):
     if not fila["hay_senal"]:
         if fila["confianza"] is None:
@@ -847,23 +1207,102 @@ def imagen_constelacion(obs, bins=N_BINS, rango=RANGO_IMAGEN):
     if fila["snr_db"] is None:
         return "señal detectada; SNR por debajo del piso del estimador (-20 dB)"
     return "señal detectada y clasificada"</code></pre>
+        </details>
       </div>
-      <p class="note"><b>«No detectada» no es «ruido».</b> <code>analizar()</code> devuelve la clase «ruido» en tres casos distintos. La confianza dice quién decidió: es la salida del softmax, así que si es <code>None</code> la CNN no corrió y decidió el detector. Ejemplo: la fila 0 de test es una BPSK a −10 dB que el detector no vio. <code>motivo()</code> separa los casos para que el LLM no diga «es ruido» cuando lo correcto es «no se detectó señal».</p>
+    </div>
+    <div class="col">
+      <div class="chart" role="img" aria-label="Qué eran las 5270 observaciones que salieron como ruido: 1598 ruido real, 2577 señales bajo 0 dB, 1095 señales de 0 dB o más">
+        <h3>¿Qué eran las 5 270 «ruido»?</h3>
+        <div class="legend"><span style="--c:var(--cnn2)">ruido real · 1 598</span><span style="--c:var(--ryzen)">señales bajo 0 dB · 2 577</span><span style="--c:var(--jcpu)">señales ≥ 0 dB · 1 095</span></div>
+        <div class="stack">
+          <span style="--c:var(--cnn2);--w:30.32" title="Ruido real: 1598 (detector 1577 · CNN 2D 21)"></span>
+          <span style="--c:var(--ryzen);--w:48.90" title="Señales bajo 0 dB: 2577 (detector 1853 · CNN 2D 724)"></span>
+          <span style="--c:var(--jcpu);--w:20.78" title="Señales ≥ 0 dB: 1095 (detector 392 · CNN 2D 703)"></span>
+        </div>
+        <span class="axis">test, CNN 2D sola · el ruido real casi siempre se reconoce (1 598 de 1 600)</span>
+      </div>
+      <p class="note"><b>«No detectada» no es «ruido».</b> <code>motivo()</code> separa los tres casos para que el LLM no diga «es ruido» cuando lo correcto es «no se detectó señal».</p>
+    </div>
+  </div>
+  <details class="more">
+    <summary>Números exactos y lecturas</summary>
+    <div class="in">
+      <p class="note">El LLM solo llama a funciones de Python que consultan la tabla (<em>tool use</em>) y explica lo que devuelven. Mientras no llegue la data del desafío, se usa <code>data/test</code>. La tabla se calcula una vez (PyTorch con varios hilos) y se consulta muchas; cada respuesta de una herramienta es un diccionario pequeño, porque todo lo que el LLM lee cuesta tokens. En el desafío no hay etiquetas: por eso el chat no lee <code>meta.csv</code>.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Qué eran las 5 270 «ruido»</th><th class="n">Detector</th><th class="n">CNN 2D</th><th class="n">Total</th></tr></thead>
+          <tbody>
+            <tr><td>Ruido real</td><td class="n">1 577</td><td class="n">21</td><td class="n best">1 598</td></tr>
+            <tr><td>Señales bajo 0 dB</td><td class="n">1 853</td><td class="n">724</td><td class="n">2 577</td></tr>
+            <tr><td>Señales ≥ 0 dB</td><td class="n">392</td><td class="n">703</td><td class="n">1 095</td></tr>
+          </tbody>
+          <caption>Test, CNN 2D sola (<code>models/cnn2d.pt</code>). Las etiquetas se usaron solo para esta verificación, no en el chat. Las 703 señales ≥ 0 dB que el detector sí vio y la CNN 2D vetó son el costo de que ella sola decida si hay señal. La red se entrenó con v2 (desde 0 dB), así que las señales bajo 0 dB de test no las vio nunca.</caption>
+        </table>
+      </div>
+      <p class="note">La confianza dice quién decidió: es la salida del softmax, así que si es <code>None</code> la CNN no corrió y decidió el detector. Ejemplo: la fila 0 de test es una BPSK a −10 dB que el detector no vio.</p>
       <p class="note"><b>La confianza no basta para dudar.</b> En las 315 16QAM con confianza ≥ 0.8, la mediana de la confianza es 1.0: el softmax es sobreconfiado. Las instrucciones del LLM tendrán que advertirlo, y la calibración (<em>temperature scaling</em>) sigue pendiente.</p>
       <p class="note"><b>Por qué test completo y no solo ≥ 0 dB:</b> no se sabe el rango de SNR del desafío. Con test completo, el chat practica decir «no detectada» o «confianza baja», en vez de verse mejor de lo que va a ser.</p>
     </div>
-  </div>
+  </details>
 </section>
 
 <footer>
-  <span>Código: fragmentos copiados de <code>src/</code>; «…» marca lo omitido.</span>
-  <span>Figuras: clic para verlas en tamaño completo.</span>
+  <span>Diagramas: el camino principal baja por el centro; las salidas de cada decisión van a la derecha. El código completo está plegado debajo de cada diagrama («…» marca lo omitido).</span>
+  <span>Figuras: clic para verlas en tamaño completo. Barras: pasa el cursor para ver el valor exacto.</span>
 </footer>
 
+</main>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script>
 try { if (window.hljs) hljs.highlightAll(); } catch (e) { /* sin resaltado: el código queda en texto plano */ }
+</script>
+<script>
+/* Barra lateral: marca el bloque que está a la vista y lo mantiene visible dentro de la barra */
+(function () {
+  var side = document.querySelector('.side');
+  var links = Array.prototype.slice.call(document.querySelectorAll('.side .grp a[href^="#"]'));
+  var porId = {};
+  links.forEach(function (a) { porId[a.getAttribute('href').slice(1)] = a; });
+
+  function activar(id) {
+    var a = porId[id];
+    if (!a) return;
+    links.forEach(function (l) { l.removeAttribute('aria-current'); });
+    a.setAttribute('aria-current', 'true');
+    // Desplaza solo la barra (no la página) para que el botón activo se vea
+    var r = a.getBoundingClientRect(), c = side.getBoundingClientRect();
+    if (r.top < c.top) side.scrollTop -= c.top - r.top + 8;
+    else if (r.bottom > c.bottom) side.scrollTop += r.bottom - c.bottom + 8;
+    if (r.left < c.left) side.scrollLeft -= c.left - r.left + 16;
+    else if (r.right > c.right) side.scrollLeft += r.right - c.right + 16;
+  }
+
+  links.forEach(function (a) {
+    a.addEventListener('click', function () { activar(a.getAttribute('href').slice(1)); });
+  });
+
+  // El bloque activo es el último cuyo borde superior ya pasó el 30 % de la pantalla.
+  // Al llegar al final de la página, el último bloque (puede ser muy corto para llegar a esa línea).
+  var secciones = Object.keys(porId).map(function (id) { return document.getElementById(id); })
+                                    .filter(Boolean);
+  var ultimo = null, pendiente = false;
+  function actualizar() {
+    pendiente = false;
+    var linea = window.innerHeight * 0.3;
+    var actual = secciones[0].id;
+    secciones.forEach(function (s) { if (s.getBoundingClientRect().top <= linea) actual = s.id; });
+    var fondo = document.documentElement.scrollHeight - 2;
+    if (window.innerHeight + window.scrollY >= fondo) actual = secciones[secciones.length - 1].id;
+    if (actual !== ultimo) { ultimo = actual; activar(actual); }
+  }
+  function alMover() {
+    if (!pendiente) { pendiente = true; window.requestAnimationFrame(actualizar); }
+  }
+  window.addEventListener('scroll', alMover, { passive: true });
+  window.addEventListener('resize', alMover);
+  actualizar();
+})();
 </script>
 </body>
 </html>
