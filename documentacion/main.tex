@@ -80,7 +80,7 @@
   \large Monitoreo y clasificación automática de señales digitales\\[2pt]
   \normalsize Comunicaciones II · Proyecto 2 · Documentación técnica}
 \author{Luis Carlos Meron \and Bryant Ojeda \and Jonathan Hayot}
-\date{Noviembre de 2026}
+\date{Diciembre de 2026}
 
 \begin{document}
 \maketitle
@@ -92,16 +92,23 @@ recibe una observación de 1024 muestras I/Q y responde, en cadena, cuatro
 preguntas: \emph{¿hay señal?}, \emph{¿con qué SNR?}, \emph{¿qué modulación?}
 y \emph{¿con cuánta confianza?} A diferencia de los conjuntos públicos de
 RadioML, generamos nuestro propio dataset (seis modulaciones más una clase
-de ruido, $\EsNo$ de $0$ a $20$~dB en train y val y de $-10$ a $20$~dB en test, canal Rayleigh con CFO, fase y
+de ruido, $\EsNo$ de $-10$ a $20$~dB, canal Rayleigh con CFO, fase y
 ganancia desconocidas). La detección usa un cociente de potencias
 dentro/fuera de banda cuyo umbral sale exacto de una distribución $F$; el
 mismo estadístico entrega el SNR con un error de 0.2--0.6~dB. Para
 clasificar comparamos un Random Forest sobre cumulantes (35.80\,\% de
-exactitud en test) con una CNN~1D sobre I/Q crudo (48.05\,\%). La CNN gana
-en 15 de 16 niveles de SNR y es diez veces más rápida por observación,
-pero confunde casi todo el 16QAM con 64QAM, incluso sin canal. El
-documento cuenta el porqué de cada decisión, lo que se midió y lo que
-sigue abierto.
+exactitud en test) con una CNN~1D sobre I/Q crudo (48.05\,\%). La CNN~1D
+gana en 15 de 16 niveles de SNR y es diez veces más rápida por
+observación, pero confunde casi todo el 16QAM con 64QAM, incluso sin canal.
+Una CNN~2D sobre la constelación recuperada separa esas dos clases (recall
+de 16QAM con $\EsNo \ge 10$~dB: de 2.8 a 72.7\,\%). El sistema final
+reparte el trabajo: la CNN~1D decide si es ruido y la CNN~2D elige la
+modulación. En test acierta el 63.5\,\% de las señales con
+$\EsNo \ge 0$~dB, con $\Pd = 94.0\,\%$ y $\Pfa = 1.31\,\%$. En un ensayo a
+ciegas con 25 archivos de un canal que no vio al entrenar, detectó 18 de
+22 señales, no dio falsas alarmas y estimó el SNR con 0.4~dB de error
+medio. El documento cuenta el porqué de cada decisión, lo que se midió y
+lo que sigue abierto.
 \end{abstract}
 
 \tableofcontents
@@ -124,29 +131,34 @@ pasar, y cada una se validó por separado antes de unirlas.
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[
-  node distance=6mm and 5mm,
+  node distance=6mm and 4mm,
   caja/.style={draw=acento, fill=suave, rounded corners=2pt, align=center,
-               minimum height=13mm, text width=24mm, font=\small},
+               minimum height=13mm, text width=19mm, font=\small},
   dato/.style={draw=gray!60, rounded corners=2pt, align=center,
-               minimum height=9mm, text width=24mm, font=\footnotesize},
+               minimum height=9mm, text width=19mm, font=\footnotesize},
   flecha/.style={-{Stealth[length=2.2mm]}, thick, acento}]
   \node[dato] (in) {Observación I/Q\\$(2,\,1024)$};
   \node[caja, right=of in] (det) {\textbf{Detector}\\¿hay señal?};
   \node[caja, right=of det] (snr) {\textbf{SNR}\\del mismo $T$};
-  \node[caja, right=of snr] (cnn) {\textbf{CNN 1D}\\¿qué\\modulación?};
+  \node[caja, right=of snr] (veto) {\textbf{CNN 1D}\\¿es ruido?\\(veto)};
+  \node[caja, right=of veto] (cnn) {\textbf{CNN 2D}\\¿qué\\modulación?};
   \node[caja, right=of cnn] (conf) {\textbf{Softmax}\\¿confianza?};
   \draw[flecha] (in) -- (det);
   \draw[flecha] (det) -- node[above,font=\scriptsize]{sí} (snr);
-  \draw[flecha] (snr) -- (cnn);
+  \draw[flecha] (snr) -- (veto);
+  \draw[flecha] (veto) -- node[above,font=\scriptsize]{no} (cnn);
   \draw[flecha] (cnn) -- (conf);
   \node[dato, below=8mm of det] (ruido) {«ruido»\\(fin)};
   \draw[flecha] (det) -- node[right,font=\scriptsize]{no} (ruido);
+  \draw[flecha] (veto.south) |- node[pos=0.25,right,font=\scriptsize]{sí} (ruido.east);
   \node[dato, below=8mm of cnn] (rf) {Random Forest\\(cumulantes)\\comparación};
   \draw[dashed, gray] (rf) -- (cnn);
 \end{tikzpicture}
-\caption{La cadena de nuestro sistema. El detector manda: si no ve
-energía, la CNN no se ejecuta. El Random Forest no está en la cadena; se
-entrenó como línea base para comparar.}
+\caption{La cadena del sistema final. El detector manda: si no ve
+energía, ninguna red se ejecuta. Si la ve, la CNN~1D puede vetar (decir
+«ruido»); si no veta, la CNN~2D elige entre las seis modulaciones. El
+Random Forest no está en la cadena; se entrenó como línea base para
+comparar.}
 \label{fig:cadena}
 \end{figure}
 
@@ -164,6 +176,9 @@ entrenó como línea base para comparar.}
   \item \textbf{Base física frente a aprendizaje.} Comparamos rasgos
     diseñados a mano (cumulantes) con rasgos aprendidos (CNN) sobre los
     mismos datos, con las mismas métricas y midiendo el tiempo de cada uno.
+  \item \textbf{Dos redes, dos preguntas.} La CNN~1D ve la forma de la
+    señal en el tiempo y decide si hay alguien; la CNN~2D ve la
+    constelación y decide qué modulación es.
 \end{itemize}
 \end{idea}
 
@@ -178,8 +193,10 @@ Pregunta & Cómo se responde & Resultado principal \\
 \midrule
 ¿Hay señal? & Cociente $T$ de potencias dentro/fuera de banda & $\Pfa$ medida 0.987\,\% (diseño: 1\,\%) \\
 ¿Con qué SNR? & $\widehat{\EsNo} = 1.3516\,(T-1)$ & RMSE de 0.2--0.6 dB desde 0 dB \\
-¿Qué modulación? & CNN 1D sobre I/Q crudo & 48.05\,\% en test (RF: 35.80\,\%) \\
-¿Con qué confianza? & Softmax de la CNN & Sobreconfiada; falta calibrar \\
+¿Qué modulación? & CNN 2D sobre la constelación; la CNN 1D veta el ruido & 63.5\,\% de las señales con $\EsNo \ge 0$ dB en test (sistema con la CNN 1D sola: 53.5\,\%) \\
+¿Con qué confianza? & P(modulación $\mid$ hay señal) de la CNN 2D & Sin calibrar; en el ensayo, 7 de los 8 errores quedan bajo 0.5 \\
+\midrule
+Desafío (ensayo) & 25 archivos a ciegas de un canal no visto & $\Pd$ 18/22, 0/3 falsas alarmas, 13/25 bien \\
 \bottomrule
 \end{tabularx}
 \caption{Las cuatro preguntas y lo que medimos para cada una.}
@@ -533,42 +550,55 @@ el empate siempre hacia 64QAM. Por eso su 64QAM parece bueno, pero de cada
 \label{sec:integracion}
 % =====================================================================
 
-La función \code{analizar(obs, cnn, umbral=None)} de \code{src/pipeline.py}
-encadena todo y devuelve
-\code{Resultado(hay\_senal, snr\_db, clase, confianza)}. Dos reglas
+La función \code{analizar(obs, cnn, umbral=None, veto=None)} de
+\code{src/pipeline.py} encadena todo y devuelve
+\code{Resultado(hay\_senal, snr\_db, clase, confianza)}. Tres reglas
 deciden cuando las etapas no coinciden:
 
 \begin{itemize}\setlength\itemsep{2pt}
   \item \textbf{El detector manda.} Si $T \le \gamma$, la respuesta es
-    «ruido» y la CNN ni se ejecuta.
-  \item \textbf{La CNN puede vetar.} Si el detector vio energía pero la
-    red elige «ruido», \code{hay\_senal} pasa a \code{False}. Esta regla
-    solo convierte \emph{sí} en \emph{no}, así que la $\Pfa$ del sistema
-    nunca supera la del detector.
+    «ruido» y ninguna red se ejecuta.
+  \item \textbf{Una red puede vetar.} Si el detector vio energía pero la
+    red que decide el ruido elige «ruido», \code{hay\_senal} pasa a
+    \code{False}. Esta regla solo convierte \emph{sí} en \emph{no}, así
+    que la $\Pfa$ del sistema nunca supera la del detector.
+  \item \textbf{Con dos redes, cada una responde una pregunta.} Si llega
+    \code{veto}, esa red (la CNN~1D) decide si es ruido y \code{cnn} (la
+    CNN~2D) solo elige entre las seis modulaciones, nunca «ruido». Su
+    probabilidad se reescala para que las seis sumen 1: la confianza es
+    $P(\text{modulación} \mid \text{hay señal})$ y nunca baja de $1/6$.
 \end{itemize}
 
 Opcionalmente, con un \code{umbral} de confianza, una modulación elegida
-con poca seguridad sale como «desconocida».
+con poca seguridad sale como «desconocida». \code{probabilidades()} arma
+la entrada que pide cada red (I/Q normalizado o imagen de $32\times32$) y
+devuelve el softmax. Versión simplificada:
 
 \begin{lstlisting}
-def analizar(obs, cnn, umbral=None):
+def analizar(obs, cnn, umbral=None, veto=None):
     complejo = iq_a_complejo(obs)
-    hay_senal = bool(detectar_senal(complejo))
-    if not hay_senal:                       # el detector manda
+    if not detectar_senal(complejo):        # el detector manda
         return Resultado(False, None, "ruido", None)
-
     snr_db = medir_snr(complejo)            # del mismo T del detector
-    lote = normalize_iq_batch(np.asarray(obs)[None, ...])
-    with torch.no_grad():
-        proba = torch.softmax(cnn(torch.from_numpy(lote)), dim=1)[0]
-    indice = int(torch.argmax(proba))
-    clase, confianza = CLASSES[indice], float(proba[indice])
 
-    if clase == "ruido":                    # la CNN veta
-        hay_senal, snr_db = False, None
-    elif umbral is not None and confianza < umbral:
+    if veto is None:                        # una red, 7 clases
+        proba = probabilidades(obs, cnn)
+        k = argmax(proba)
+        clase, confianza = CLASSES[k], proba[k]
+        if clase == "ruido":                # la red veta
+            return Resultado(False, None, "ruido", confianza)
+    else:                                   # dos redes
+        proba_veto = probabilidades(obs, veto)
+        if argmax(proba_veto) == I_RUIDO:   # la CNN 1D veta
+            return Resultado(False, None, "ruido", proba_veto[I_RUIDO])
+        proba_mods = probabilidades(obs, cnn)[I_MODS]   # sin "ruido"
+        k = argmax(proba_mods)
+        clase = MODULACIONES[k]
+        confianza = proba_mods[k] / proba_mods.sum()     # P(mod | señal)
+
+    if umbral is not None and confianza < umbral:
         clase = DESCONOCIDA
-    return Resultado(hay_senal, snr_db, clase, confianza)
+    return Resultado(True, snr_db, clase, confianza)
 \end{lstlisting}
 
 \begin{table}[H]
@@ -598,6 +628,56 @@ débiles detectadas tienen confianzas tan bajas como las falsas alarmas
 (0.21--0.40).}
 \end{figure}
 
+\subsection{El sistema elegido: ¿quién decide si es ruido?}
+\label{sec:eleccion}
+
+Con la CNN~2D (sección~\ref{sec:cnn2d}) apareció una pregunta nueva: si
+la CNN~2D clasifica mejor, ¿también debe decidir si es ruido? Las opciones
+se compararon en val v1 con un criterio escrito antes de ver los números:
+\begin{enumerate}\setlength\itemsep{2pt}
+  \item mayor exactitud del sistema en señales con $\EsNo \ge 0$~dB;
+  \item si dos quedan a menos de 1 punto, menor $\Pfa$, sin perder más de
+    1 punto de $\Pd$ a 0~dB.
+\end{enumerate}
+Ganó \textbf{«CNN~2D v1 + veto de la CNN~1D v1»}
+(\code{results/v2\_seleccion\_val.json}); las variantes con modelos v2
+quedaron a menos de 1 punto. La tabla muestra las mismas opciones en test
+(\code{results/v2\_veto.json}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Quién veta & Exact. $\ge 0$ dB & Exact. $< 0$ dB & $\Pfa$ (de 1600) & $\Pd$ $\ge 0$ dB \\
+\midrule
+\textbf{CNN 1D v1 (elegida)} & \textbf{63.5\,\%} & 9.1\,\% & 1.31\,\% (21) & 94.0\,\% \\
+CNN 1D v2 & 63.4\,\% & 8.7\,\% & 0.56\,\% (9) & 93.6\,\% \\
+Nadie (decide el detector) & 63.5\,\% & 9.1\,\% & 1.44\,\% (23) & 94.1\,\% \\
+La CNN 2D misma & 62.1\,\% & 5.8\,\% & 0.19\,\% (3) & 86.2\,\% \\
+\bottomrule
+\end{tabular}
+\caption{El sistema final en test (11\,200 observaciones; 1600 de ruido).
+En todas las filas, la CNN~2D v1 elige la modulación. Exactitud del sistema: la señal se detecta \emph{y} su modulación es la
+correcta.}
+\end{table}
+
+Tres lecturas:
+\begin{itemize}\setlength\itemsep{2pt}
+  \item \textbf{La CNN~2D sola veta demasiado.} Rechaza como ruido el
+    7.8\,\% de las señales con $\EsNo \ge 0$~dB. Nuestra explicación
+    (sin medir aún): con la constelación normalizada a RMS~1, una señal
+    débil es una mancha en el origen, igual que el ruido. La CNN~1D, en
+    cambio, ve la forma de la señal en el tiempo (pulso RRC frente a
+    ruido blanco).
+  \item \textbf{En test, el veto v2 da menos falsas alarmas} (9 frente a
+    21), pero la elección no se cambia mirando test: eso volvería
+    optimistas las cifras.
+  \item \textbf{La $\Pfa$ del detector en test es 23/1600 = 1.44\,\%}
+    (diseño: 1\,\%). Con 1600 casos el error estándar es de 0.25 puntos,
+    así que está a unas 1.8 desviaciones del diseño.
+\end{itemize}
+
 % =====================================================================
 \section{Experimentos sobre test}
 \label{sec:experimentos}
@@ -615,7 +695,7 @@ Exp. & Qué mide & Estado \\
 4 & RF frente a CNN en test: métricas y tiempo & Hecho \\
 5 & Robustez: exactitud contra SNR por modulación & Hecho \\
 6 & Generalización a canales no vistos y a GNU Radio & Hecho \\
-Desafío & Señales desconocidas: señal, SNR, modulación, confianza & Pendiente \\
+Desafío & Señales desconocidas: señal, SNR, modulación, confianza & Ensayo hecho (sección~\ref{sec:desafio}) \\
 \bottomrule
 \end{tabularx}
 \caption{Plan de experimentos.}
@@ -772,16 +852,18 @@ Dos lecturas más, todavía como hipótesis:
 \end{itemize}
 
 % =====================================================================
-\section{Trabajo en curso}
+\section{CNN 2D e inferencia embebida}
 % =====================================================================
 
-\subsection{CNN 2D sobre la constelación}
+\subsection{CNN 2D sobre la constelación (Bloque 5b)}
+\label{sec:cnn2d}
 
-\begin{encurso}[: medida en val y en test; falta corregir el sobreajuste]
+\begin{idea}[La red que elige la modulación en el sistema final]
 La CNN 1D ve muestras en el tiempo; la diferencia entre 16QAM y 64QAM es
 una rejilla en el plano I/Q. La idea es entregarle a una red 2D la
-constelación ya recuperada.
-\end{encurso}
+constelación ya recuperada. El sobreajuste sigue sin corregirse: se usa
+la época 3, elegida por la pérdida de val.
+\end{idea}
 
 Cada observación pasa por (\code{src/constelacion.py}):
 \begin{enumerate}\setlength\itemsep{2pt}
@@ -982,14 +1064,184 @@ procesa unas 3900 observaciones por segundo (unos 4 millones de
 muestras por segundo). No se midió el consumo de ninguno de los dos
 equipos.
 
-\subsection{Otros pendientes}
+% =====================================================================
+\section{Desafío: señales desconocidas}
+\label{sec:desafio}
+% =====================================================================
+
+El día de la presentación llegan archivos que no conocemos. Para cada uno
+hay que llenar una fila: \emph{Señal, Detectada, SNR, Modulación,
+Confianza}. \code{desafio/lector.py} lo hace en cuatro pasos y
+\code{desafio/desafio.ipynb} los corre uno por uno.
+
+\subsection{Del archivo a la observación}
+
+\code{leer()} devuelve el arreglo tal como viene, sin corregir nada, para
+ver el formato real antes de tocarlo. \code{a\_observacion()} lo lleva a
+la forma con que se entrenaron las redes, $(2,\,1024)$ \code{float32}, y
+deja un aviso de lo que hizo.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Llega & Se hace \\
+\midrule
+\code{.npy} & \code{np.load}: recupera la forma y el tipo con que se guardó \\
+\code{.cfile}, \code{.bin}, \code{.dat}, \code{.iq} & \code{np.fromfile(complex64)}: bytes sin encabezado, de 8 en 8 (4 de I y 4 de Q) \\
+\code{.mat} & \code{loadmat}: la primera variable que no empiece con \code{\_\_} \\
+\midrule
+complejo $(N,)$ & se separa en dos filas, $[\mathrm{Re};\,\mathrm{Im}]$ \\
+real $(N, 2)$ & se transpone \\
+$N > 1024$ & solo la primera ventana de 1024, con aviso \\
+$N < 1024$ u otra forma & no se usa: fila con aviso y sin predicción \\
+\bottomrule
+\end{tabularx}
+\caption{Lo que corrige el lector. Lo que se puede corregir sin adivinar
+se corrige y se avisa; lo demás no se usa.}
+\end{table}
+
+Lo que el archivo \emph{no} dice (sps, filtro de pulso, frecuencia de
+muestreo) lo tiene que dar el profesor: si no es sps = 8, la red ve otra
+constelación aunque la forma cuadre.
+
+\subsection{Ensayo a ciegas}
+
+Para ensayar el procedimiento armamos un set de 25 archivos tomados al
+azar de \code{data/exp6}, el canal fuerte del Exp.~6 (multitrayecto y CFO
+fuera del rango de train): 22 señales y 3 de ruido. Cuatro traen una
+trampa de formato: uno con 2048 muestras, uno transpuesto y dos complejos,
+uno de ellos en \code{.cfile}. Las etiquetas
+(\code{desafio/data/respuestas\_ciego.csv}) se abrieron solo después de
+guardar la tabla.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lr}
+\toprule
+Medida & Resultado \\
+\midrule
+Trampas de formato corregidas con aviso & 4/4 \\
+$\Pd$ (señales detectadas) & 18/22 = 82\,\% \\
+Falsas alarmas & 0/3 \\
+Exactitud del sistema (incluye las 3 de ruido) & 13/25 \\
+\quad señales con $\EsNo \ge 0$ dB nominal & 9/16 \\
+\quad señales con $\EsNo < 0$ dB nominal & 1/6 \\
+Error de SNR (estimada $-$ real, 18 detectadas) & medio $+0.1$ dB; $|\cdot|$ medio 0.4 dB \\
+\bottomrule
+\end{tabular}
+\caption{Ensayo a ciegas (\code{desafio/resultados/tabla\_ciego.csv}).
+Con 25 archivos cada uno vale 4 puntos: esto ensaya el procedimiento, no
+mide la exactitud.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\linewidth]{desafio_snr_estimada_vs_real.png}\hfill
+\includegraphics[width=0.49\linewidth]{desafio_matriz_confusion.png}
+\caption{Izquierda: SNR estimada contra la SNR real de cada ventana (azul:
+modulación bien; rojo: mal). Derecha: matriz de confusión del ensayo. Las
+señales no detectadas caen en la columna «ruido»; eso es culpa del
+detector, no de la CNN~2D.}
+\end{figure}
+
+Lecturas:
 \begin{itemize}\setlength\itemsep{2pt}
-  \item \textbf{Calibración de la confianza} con \emph{temperature
-    scaling}: hoy el softmax es sobreconfiado.
-  \item \textbf{Desafío:} clasificar señales desconocidas.
+  \item \textbf{Las 4 señales que no se detectaron tienen SNR real de
+    $-18$ a $-4$~dB.} Con fading, dos etiquetadas a $-6$~dB tuvieron
+    $-14.8$ y $-4.3$~dB en su ventana.
+  \item \textbf{El SNR es lo más sólido:} las 18 estimaciones caen
+    sobre la diagonal (error máximo de 1.4~dB).
+  \item \textbf{5 de los 8 errores de modulación tienen menos de 2~dB de
+    SNR real.} Los otros 3 (9.6, 12.4 y 15.1~dB) son confusiones entre
+    16QAM, 64QAM, 16APSK y 8PSK, todas con el canal fuerte que la red no
+    vio al entrenar.
 \end{itemize}
 
-\subsection{Trabajo a futuro}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{desafio_confianza_vs_acierto.png}
+\caption{Confianza de la CNN~2D en las 18 señales detectadas. La línea
+punteada es $1/6$, elegir al azar entre las seis modulaciones.}
+\end{figure}
+
+\textbf{¿La confianza avisa cuando se equivoca?} 7 de los 8 errores
+tienen confianza menor que 0.5, frente a 1 de los 10 aciertos. Un
+\code{umbral} de 0.5 en \code{analizar()} convertiría esos 7 errores en
+«desconocida». Es una hipótesis: el 0.5 salió de mirar estos 25 archivos,
+y antes de usarlo hay que fijarlo en val.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{desafio_lo_que_ve_la_cnn2d.png}
+\caption{Lo que ve la CNN~2D: IQ crudo, símbolos corregidos (unos 118) e
+imagen de $32\times32$. Filas: \code{senal\_03} (16QAM que la red llamó
+16APSK), \code{senal\_24} (16APSK real) y un 16QAM de referencia de
+\code{data/ideal} (sin fading ni CFO, a 20~dB).}
+\end{figure}
+
+\subsection{Chat sobre los resultados}
+
+\code{chat/chat.py} permite hacer preguntas en lenguaje natural sobre la
+tabla. Un modelo de lenguaje (Claude, por la API de Anthropic) nunca ve
+las muestras I/Q ni corre las redes: consulta la tabla con cuatro
+herramientas. El bucle es:
+\begin{enumerate}\setlength\itemsep{2pt}
+  \item la pregunta va a la API con las instrucciones y la descripción de
+    las herramientas;
+  \item si la respuesta pide una herramienta (bloque \code{tool\_use}),
+    Python la corre y devuelve el resultado (\code{tool\_result});
+  \item se repite hasta 8 veces por pregunta y termina en texto.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Herramienta & Devuelve \\
+\midrule
+\code{analizar\_senal(archivo)} & detectada, SNR, modulación, confianza, motivo y aviso de formato \\
+\code{resumen(clase, conf\_min, snr\_min, snr\_max)} & conteos y medianas de los archivos que cumplen los filtros \\
+\code{ver\_constelacion(archivo)} & la imagen que entró a la CNN~2D (los tres paneles de la figura anterior) \\
+\code{avisos\_de\_formato()} & qué archivos venían mal y qué se hizo \\
+\bottomrule
+\end{tabularx}
+\caption{Las herramientas del chat. Cada respuesta es un diccionario
+pequeño, porque todo lo que el modelo lee cuesta tokens.}
+\end{table}
+
+Las reglas del chat: todo dato sale de una herramienta; no tiene las
+etiquetas, así que no puede decir si una predicción es correcta;
+«no detectada» no es lo mismo que «ruido»; y la confianza nunca baja de
+$1/6$.
+
+\paragraph{Cómo correrlo el día del desafío.}
+\begin{lstlisting}[language=bash]
+.venv/bin/python -m desafio.lector <carpeta>   # la tabla
+.venv/bin/python -m chat.chat <carpeta>        # el chat (ANTHROPIC_API_KEY)
+.venv/bin/python -m chat.chat --sin-api        # prueba sin gastar
+\end{lstlisting}
+
+% =====================================================================
+\section{Pendientes y trabajo a futuro}
+% =====================================================================
+
+\subsection{Pendientes}
+\begin{itemize}\setlength\itemsep{2pt}
+  \item \textbf{Calibrar la confianza} con \emph{temperature scaling}:
+    hoy el softmax es sobreconfiado.
+  \item \textbf{Fijar en val el umbral de «desconocida»} que el ensayo
+    sugiere (0.5).
+  \item \textbf{Corregir el sobreajuste de la CNN~2D} con \emph{dropout}
+    o una capa lineal más pequeña.
+  \item \textbf{Medir por qué la CNN~2D confunde ruido con señal}
+    (hipótesis: la imagen de ruido se parece a la de una señal débil).
+\end{itemize}
+
+\subsection{Trabajo a futuro en la Jetson}
 \begin{itemize}\setlength\itemsep{2pt}
   \item \textbf{TensorRT en la Jetson:} compilar las redes con el
     optimizador de NVIDIA, que fusiona capas y reduce el costo fijo por
@@ -1027,6 +1279,15 @@ equipos.
     precisión por clase.
   \item \textbf{Un umbral de confianza no sale gratis:} baja la $\Pfa$ a
     costa de la $\Pd$.
+  \item \textbf{La representación decide lo que la red puede aprender.}
+    El colapso de 16QAM en 64QAM no venía del canal ni del generador: con
+    la constelación recuperada como entrada, las dos clases se separan.
+  \item \textbf{Una red no tiene que responderlo todo.} La CNN~2D
+    clasifica mejor la modulación, pero sola rechaza el 7.8\,\% de las
+    señales; la CNN~1D distingue mejor señal de ruido. Repartir las
+    preguntas gana en las dos.
+  \item \textbf{Se elige con val y con un criterio escrito antes.} Cambiar
+    la elección después de ver test volvería optimistas las cifras.
 \end{enumerate}
 
 % =====================================================================
@@ -1048,7 +1309,7 @@ Archivo & Qué hace \\
 \code{src/dataset.py} & Genera y guarda train/val/test/ideal/exp6 con sus metadatos \\
 \code{src/detection.py} & Estadístico $T$, umbral $\gamma$, SNR espectral y M2M4 \\
 \code{src/features.py} & Normalización y cumulantes \\
-\code{src/models.py} & \code{ModulationCNN} \\
+\code{src/models.py} & \code{ModulationCNN} (1D) y \code{ModulationCNN2D} \\
 \code{src/pre\_procesamiento.py} & Orden de clases y normalización de lotes I/Q \\
 \code{src/pipeline.py} & \code{analizar()}: el sistema completo \\
 \code{src/evaluacion.py} & Carga de conjuntos, predicción y métricas comunes \\
@@ -1057,10 +1318,14 @@ Archivo & Qué hace \\
 \code{radioml\_tx.grc} / \code{.py} & Transmisor de GNU Radio (No GUI, con parámetros) \\
 \code{generar\_gnuradio.py} & Set de GNU Radio en \code{data/gnuradio/} (Python del sistema) \\
 \code{jetson/} & Paquete e inferencia en la Jetson Nano (pesos en \code{.npz}) \\
+\code{desafio/lector.py} & Lector de archivos desconocidos y la tabla del desafío \\
+\code{chat/} & Chat sobre la tabla del desafío (API de Anthropic, 4 herramientas) \\
 \midrule
 \code{notebooks/01}--\code{05} & Generador, EDA, detección, cumulantes + RF, CNN 1D \\
 \code{notebooks/06}--\code{10} & Integración, Exp.~4, Exp.~5, Exp.~6, CNN 2D \\
-\code{models/} & \code{random\_forest.joblib}, \code{cnn.pt} \\
+\code{desafio/desafio.ipynb} & El desafío paso a paso y el ensayo a ciegas \\
+\code{models/v1\_-10dB/} & \code{cnn2d.pt} y \code{cnn.pt}: el sistema elegido (entrenados de $-10$ a 20 dB) \\
+\code{models/} (raíz) & Modelos v2 (de 0 a 20 dB), usados para comparar \\
 \code{results/} & Predicciones y tiempos del Exp.~4; predicciones del set de GNU Radio; tiempos de la Jetson y del PC \\
 \bottomrule
 \end{tabularx}
@@ -1071,9 +1336,9 @@ notebooks la llaman y muestran los resultados.}
 \paragraph{Reproducir.} Con Python 3.10:
 \begin{lstlisting}[language=bash]
 python -m venv .venv && source .venv/bin/activate
-pip install numpy scipy matplotlib scikit-learn torch joblib pandas
+pip install -r requirements.txt   # versiones fijas, torch para CPU
 python -m src.dataset      # genera data/train, data/val, data/test
-# luego, en orden: notebooks/01 ... 10
+# luego, en orden: notebooks/01 ... 10 y desafio/desafio.ipynb
 \end{lstlisting}
 
 % =====================================================================
