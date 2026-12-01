@@ -21,7 +21,7 @@ Proyecto 2 de Comunicaciones II. El sistema recibe una observación I/Q de 1024 
 | `desafio/` | Lector de archivos desconocidos y el notebook del desafío; `data/ciego/` trae un set ciego de práctica de 25 señales y `data/respuestas_ciego.csv` sus respuestas |
 | `chat/` | Chat que responde preguntas sobre los resultados del desafío (usa la API de Anthropic) |
 | `jetson/` | Inferencia en la Jetson Nano (Python 3.6, PyTorch 1.10) con los pesos exportados a `.npz` |
-| `models/` | Redes entrenadas: `cnn.pt` (CNN 1D) y `cnn2d.pt` (CNN 2D) |
+| `models/` | Redes entrenadas. **El sistema elegido usa `v1_-10dB/`** (entrenadas desde −10 dB): `cnn2d.pt` elige la modulación y `cnn.pt` (CNN 1D) decide si es ruido. Los `.pt` de la raíz son la v2 (entrenadas desde 0 dB), que se usaron para comparar |
 | `results/` | Salidas numéricas de los experimentos (`.json`, `.npz`) |
 | `figs/` | Figuras de los notebooks |
 | `radioml_tx.grc`, `generar_gnuradio.py` | Set de generalización hecho con GNU Radio (Exp. 6) |

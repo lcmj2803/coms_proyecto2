@@ -23,10 +23,12 @@ __pycache__/
 
 models/**/*.joblib
 models/v1_-10dB/*.pt
+!models/v1_-10dB/cnn.pt
+!models/v1_-10dB/cnn2d.pt
 *.tar.gz
 documentacion/*.zip
 results/chat_*.csv
 
-# Excepciones: la CNN 2D (clasificador del sistema, 206 KB) y el set ciego del desafío (316 KB)
+# Excepciones: CNN 2D v2 (206 KB), pesos v1 del sistema elegido (2D v1 + veto 1D v1) y set ciego del desafío (316 KB)
 !models/cnn2d.pt
 !desafio/data/
