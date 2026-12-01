@@ -26,3 +26,7 @@ models/v1_-10dB/*.pt
 *.tar.gz
 documentacion/*.zip
 results/chat_*.csv
+
+# Excepciones: la CNN 2D (clasificador del sistema, 206 KB) y el set ciego del desafío (316 KB)
+!models/cnn2d.pt
+!desafio/data/

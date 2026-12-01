@@ -1,0 +1,26 @@
+archivo,formato,mod,snr_db,snr_inst_db,indices_exp6
+senal_01.npy,normal,ruido,,,10364
+senal_02.npy,normal,16APSK,-6.0,-14.79,8267
+senal_03.npy,normal,16QAM,8.0,9.61,5705
+senal_04.npy,normal,QPSK,20.0,24.03,3104
+senal_05.npy,normal,ruido,,,10518
+senal_06.npy,normal,64QAM,0.0,0.4,6903
+senal_07.npy,2048,16QAM,0.0,-2.18,5329 5359
+senal_08.npy,normal,64QAM,14.0,10.3,7652
+senal_09.npy,normal,8PSK,-10.0,-18.14,3281
+senal_10.npy,normal,16APSK,6.0,0.45,8809
+senal_11.npy,normal,64QAM,-2.0,1.33,6826
+senal_12.npy,normal,QPSK,-10.0,-13.04,1638
+senal_13.npy,normal,16QAM,18.0,15.06,6286
+senal_14.npy,normal,QPSK,2.0,-0.21,2275
+senal_15.npy,compleja,QPSK,18.0,18.18,3055
+senal_16.npy,normal,BPSK,-4.0,-1.52,357
+senal_17.npy,normal,BPSK,2.0,1.99,639
+senal_18.npy,transpuesta,8PSK,2.0,6.11,3807
+senal_19.npy,normal,16QAM,-6.0,-4.29,5028
+senal_20.npy,normal,8PSK,16.0,12.35,4597
+senal_21.npy,normal,BPSK,8.0,7.92,916
+senal_22.npy,normal,8PSK,10.0,8.25,4260
+senal_23.cfile,cfile,BPSK,4.0,1.21,770
+senal_24.npy,normal,16APSK,16.0,17.74,9303
+senal_25.npy,normal,ruido,,,9877
