@@ -101,6 +101,39 @@ def tabla_de(carpeta):
     return filas
 
 
+def tabla_desafio(carpeta):
+    """La tabla de una carpeta del desafío (un archivo por señal), con el
+    sistema elegido «2D v1 + veto 1D v1» de desafio/lector.py.
+
+    Mismas claves que tabla_de() más archivo, formato y aviso. hay_senal es
+    None cuando el archivo no se pudo usar (ver aviso). No hay caché: son
+    pocos archivos y así la tabla nunca queda vieja.
+    """
+    import math
+    from desafio.lector import cargar_sistema, tabla
+
+    cnn2d, veto = cargar_sistema()
+    T = tabla(carpeta, cnn2d, veto)
+
+    def nada_si_nan(x):  # pandas guarda "no aplica" como NaN; el chat quiere None
+        return None if x is None or (isinstance(x, float) and math.isnan(x)) else x
+
+    filas = []
+    for i, f in enumerate(T.to_dict("records")):
+        detectada = nada_si_nan(f["Detectada"])
+        filas.append({
+            "indice": i,
+            "archivo": f["Señal"],
+            "formato": nada_si_nan(f["Formato"]),
+            "aviso": f["Aviso"] or "",
+            "hay_senal": None if detectada is None else detectada == "Sí",
+            "snr_db": nada_si_nan(f["SNR (dB)"]),
+            "clase": nada_si_nan(f["Modulación"]),
+            "confianza": nada_si_nan(f["Confianza"]),
+        })
+    return filas
+
+
 if __name__ == "__main__":
     carpeta = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ / "data" / "test"
     filas = tabla_de(carpeta)

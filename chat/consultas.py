@@ -20,7 +20,10 @@ def motivo(fila):
     hay_senal False, confianza None   -> el detector no vio energía (la red no corrió)
     hay_senal False, confianza número -> el detector vio energía, la CNN eligió "ruido"
     hay_senal True,  snr_db None      -> hay señal, pero el SNR quedó en el piso del estimador
+    hay_senal None                    -> el archivo no se pudo analizar (formato), ver su aviso
     """
+    if fila["hay_senal"] is None:
+        return "no se analizó: el formato del archivo no sirve ({})".format(fila.get("aviso", ""))
     if not fila["hay_senal"]:
         if fila["confianza"] is None:
             return "el detector de energía no vio señal; la CNN no corrió"
