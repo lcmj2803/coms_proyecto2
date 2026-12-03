@@ -7,12 +7,16 @@ Tres piezas, en el orden en que se usan:
     tabla(carpeta, ...)   -> DataFrame con una fila por archivo
 
 El sistema es el elegido en results/v2_seleccion_val.json:
-«2D v1 + veto 1D v1» (cargar_sistema()).
+«2D v1 + veto 1D v1» (cargar_sistema()). La temperatura y el umbral de
+«desconocida» salen de results/calibracion.json (src/calibracion.py,
+ajustados en val v1): «Modulación» es la mejor apuesta de la red y
+«Con umbral» la cambia a «desconocida» si la confianza queda bajo el umbral.
 
 Uso desde la raíz del repo:
     .venv/bin/python -m desafio.lector desafio/data/ciego
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -26,12 +30,14 @@ if str(RAIZ) not in sys.path:
 
 from src.detection import N_SAMPLES  # 1024: la longitud con la que se entrenó todo
 from src.models import ModulationCNN, ModulationCNN2D
-from src.pipeline import analizar
+from src.pipeline import DESCONOCIDA, analizar
 from src.pre_procesamiento import CLASSES
 
 MODELOS_V1 = RAIZ / "models" / "v1_-10dB"
 CRUDOS = {".cfile", ".bin", ".dat", ".iq"}  # bytes complex64 sin encabezado (formato de GNU Radio)
-COLUMNAS = ["Señal", "Formato", "Aviso", "Detectada", "SNR (dB)", "Modulación", "Confianza"]
+CALIBRACION = RAIZ / "results" / "calibracion.json"
+COLUMNAS = ["Señal", "Formato", "Aviso", "Detectada", "SNR (dB)", "Modulación", "Confianza",
+            "Con umbral"]
 
 
 # ---------------------------------------------------------------- 1. leer
@@ -119,6 +125,15 @@ def cargar_sistema(carpeta=MODELOS_V1):
     return _cargar(ModulationCNN2D, carpeta / "cnn2d.pt"), _cargar(ModulationCNN, carpeta / "cnn.pt")
 
 
+def cargar_calibracion(ruta=CALIBRACION):
+    """(temperatura, umbral) de results/calibracion.json, o (None, None) si no existe."""
+    ruta = Path(ruta)
+    if not ruta.exists():
+        return None, None
+    d = json.loads(ruta.read_text(encoding="utf-8"))
+    return d["temperatura"], d["umbral_desconocida"]
+
+
 # ------------------------------------------------------------ 4. la tabla
 def archivos(carpeta):
     """Los archivos que se saben leer, en orden alfabético."""
@@ -126,8 +141,12 @@ def archivos(carpeta):
     return sorted(p for p in Path(carpeta).iterdir() if p.suffix.lower() in exts)
 
 
-def tabla(carpeta, cnn2d, veto):
-    """Una fila por archivo. Si un archivo no se puede usar, la fila lo dice en Aviso."""
+def tabla(carpeta, cnn2d, veto, temperatura=None, umbral=None):
+    """Una fila por archivo. Si un archivo no se puede usar, la fila lo dice en Aviso.
+
+    temperatura y umbral: ver cargar_calibracion(). Sin umbral, «Con umbral»
+    repite «Modulación».
+    """
     filas = []
     for ruta in archivos(carpeta):
         fila = dict.fromkeys(COLUMNAS)
@@ -141,11 +160,15 @@ def tabla(carpeta, cnn2d, veto):
         fila["Aviso"] = aviso
         if obs is not None:
             with torch.no_grad():  # inferencia: no hace falta guardar gradientes
-                r = analizar(obs, cnn2d, veto=veto)
+                r = analizar(obs, cnn2d, veto=veto, temperatura=temperatura)
             fila["Detectada"] = "Sí" if r.hay_senal else "No"
             fila["SNR (dB)"] = None if r.snr_db is None else round(float(r.snr_db), 1)
             fila["Modulación"] = r.clase
             fila["Confianza"] = None if r.confianza is None else round(float(r.confianza), 3)
+            # Solo una modulación (hay_senal True) puede pasar a «desconocida»;
+            # «ruido» se queda como está.
+            dudosa = r.hay_senal and umbral is not None and r.confianza < umbral
+            fila["Con umbral"] = DESCONOCIDA if dudosa else r.clase
         filas.append(fila)
     return pd.DataFrame(filas, columns=COLUMNAS)
 
@@ -153,4 +176,5 @@ def tabla(carpeta, cnn2d, veto):
 if __name__ == "__main__":
     carpeta = sys.argv[1] if len(sys.argv) > 1 else RAIZ / "desafio" / "data" / "ciego"
     cnn2d, veto = cargar_sistema()
-    print(tabla(carpeta, cnn2d, veto).to_string(index=False))
+    temperatura, umbral = cargar_calibracion()
+    print(tabla(carpeta, cnn2d, veto, temperatura, umbral).to_string(index=False))

@@ -194,7 +194,7 @@ Pregunta & Cómo se responde & Resultado principal \\
 ¿Hay señal? & Cociente $T$ de potencias dentro/fuera de banda & $\Pfa$ medida 0.987\,\% (diseño: 1\,\%) \\
 ¿Con qué SNR? & $\widehat{\EsNo} = 1.3516\,(T-1)$ & RMSE de 0.2--0.6 dB desde 0 dB \\
 ¿Qué modulación? & CNN 2D sobre la constelación; la CNN 1D veta el ruido & 63.5\,\% de las señales con $\EsNo \ge 0$ dB en test (sistema con la CNN 1D sola: 53.5\,\%) \\
-¿Con qué confianza? & P(modulación $\mid$ hay señal) de la CNN 2D & Sin calibrar; en el ensayo, 7 de los 8 errores quedan bajo 0.5 \\
+¿Con qué confianza? & P(modulación $\mid$ hay señal) de la CNN 2D, con \emph{temperature scaling} y umbral de «desconocida» fijados en val & Ya venía calibrada (ECE 0.026, $T = 0.93$). Con el umbral 0.51, 93\,\% de exactitud en lo que responde (test) \\
 \midrule
 Desafío (ensayo) & 25 archivos a ciegas de un canal no visto & $\Pd$ 18/22, 0/3 falsas alarmas, 13/25 bien \\
 \bottomrule
@@ -696,6 +696,7 @@ Exp. & Qué mide & Estado \\
 5 & Robustez: exactitud contra SNR por modulación & Hecho \\
 6 & Generalización a canales no vistos y a GNU Radio & Hecho \\
 Desafío & Señales desconocidas: señal, SNR, modulación, confianza & Ensayo hecho (sección~\ref{sec:desafio}) \\
+Calibración & ECE, \emph{temperature scaling} y umbral de «desconocida» (val) & Hecho (sección~\ref{sec:calibracion}) \\
 \bottomrule
 \end{tabularx}
 \caption{Plan de experimentos.}
@@ -1170,8 +1171,11 @@ punteada es $1/6$, elegir al azar entre las seis modulaciones.}
 \textbf{¿La confianza avisa cuando se equivoca?} 7 de los 8 errores
 tienen confianza menor que 0.5, frente a 1 de los 10 aciertos. Un
 \code{umbral} de 0.5 en \code{analizar()} convertiría esos 7 errores en
-«desconocida». Es una hipótesis: el 0.5 salió de mirar estos 25 archivos,
-y antes de usarlo hay que fijarlo en val.
+«desconocida». Era una hipótesis: el 0.5 salió de mirar estos 25 archivos.
+Después se fijó en val (sección~\ref{sec:calibracion}): salió 0.51, y con
+él 7 de los 8 errores pasan a «desconocida» y se pierde 1 acierto
+(\code{senal\_08}, 64QAM con confianza 0.41). La columna \emph{Con umbral}
+de la tabla lo muestra.
 
 \begin{figure}[H]
 \centering
@@ -1226,15 +1230,164 @@ $1/6$.
 \end{lstlisting}
 
 % =====================================================================
+\section{Calibración de la confianza}
+\label{sec:calibracion}
+% =====================================================================
+
+La cuarta pregunta del sistema es «¿con cuánta confianza?». Una
+confianza sirve si está \emph{calibrada}: de todas las respuestas
+dadas con confianza 0.8, deben acertar cerca del 80\,\%. Esta sección
+mide eso y fija, en val, el umbral de «desconocida». Todo lo calcula
+\code{src/calibracion.py}; los números quedan en
+\code{results/calibracion.json}.
+
+\paragraph{Población y mitades.} La confianza solo existe para las
+señales que el detector ve y que el veto 1D no descarta: ahí la CNN~2D
+da P(modulación $\mid$ hay señal) entre 6. Val v1 se partió en dos
+mitades, estratificadas por (modulación, SNR) con semilla fija: la
+\textbf{mitad A} (3635 señales) ajusta todo y la \textbf{mitad B} (3644)
+solo mide. Test y exp6 solo se miden; no se ajusta nada con ellos.
+
+\subsection{\emph{Temperature scaling}}
+
+Sea $z \in \mathbb{R}^6$ el vector de logits de modulación. El
+\emph{temperature scaling} divide todos los logits por un mismo número
+$T>0$ antes del softmax:
+$$
+p_k(T) = \frac{e^{z_k/T}}{\sum_{j} e^{z_j/T}} .
+$$
+Si $z_a > z_b$, también $z_a/T > z_b/T$: el orden no cambia, así que
+\textbf{la clase elegida y la exactitud no cambian}. Solo cambia qué tan
+seguras suenan las probabilidades: $T>1$ las aplana hacia $1/6$ y $T<1$
+las afila hacia 0 y 1. Por ejemplo, con $z=(2,1,0)$, $T=1$ da
+$(0.67,\,0.24,\,0.09)$ y $T=2$ da $(0.51,\,0.31,\,0.19)$. $T$ se elige
+minimizando la NLL, $-\frac{1}{N}\sum_i \log p_{y_i}(T)$, en la mitad A.
+
+Para medir la calibración se usa el ECE (\emph{Expected Calibration
+Error}): se agrupan las respuestas en 15 intervalos de confianza y se
+promedia $|\text{exactitud} - \text{confianza media}|$, ponderado por
+cuántas respuestas caen en cada intervalo.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Conjunto & $N$ & Exactitud & ECE crudo & ECE con $T$ & NLL crudo / con $T$ \\
+\midrule
+Val v1, mitad A (ajuste) & 3635 & 62.8\,\% & 0.026 & 0.029 & 0.860 / 0.859 \\
+Val v1, mitad B          & 3644 & 62.3\,\% & 0.026 & 0.028 & 0.883 / 0.882 \\
+Test                     & 7350 & 60.7\,\% & 0.037 & 0.040 & 0.900 / 0.901 \\
+Exp6 (canal fuerte)      & 7507 & 53.2\,\% & 0.039 & 0.047 & 1.103 / 1.109 \\
+\bottomrule
+\end{tabular}
+\caption{Calibración de la CNN~2D (sistema «2D v1 + veto 1D v1»), sobre
+señales detectadas y no vetadas. $T = 0.93$, ajustada en la mitad A.}
+\label{tab:calibracion}
+\end{table}
+
+\textbf{Resultado: el softmax ya estaba calibrado.} $T$ salió 0.93, casi
+1; la NLL mejora menos de 0.001 en A y el ECE empeora un poco en B. El
+pendiente anterior decía «el softmax es sobreconfiado»: val no lo
+confirma. Una explicación probable es que la época guardada fue la de
+menor pérdida de val, y la pérdida de val es justamente la NLL.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.48\linewidth}
+\includegraphics[width=\linewidth]{calibracion_fiabilidad_val_B.png}
+\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}
+\includegraphics[width=\linewidth]{calibracion_fiabilidad_exp6.png}
+\end{subfigure}
+\caption{Diagramas de fiabilidad. Izquierda: mitad B de val. Derecha:
+exp6, un canal que la red no vio, sin reajustar $T$. La diagonal es la
+calibración perfecta.}
+\label{fig:fiabilidad}
+\end{figure}
+
+El diagrama de fiabilidad (figura~\ref{fig:fiabilidad}) explica por qué
+un solo $T$ no ayuda: la red es un poco \emph{sobreconfiada} por debajo
+de 0.5 y \emph{subconfiada} entre 0.6 y 0.9. Para arreglar el primer
+lado habría que aplanar ($T>1$) y para el segundo afilar ($T<1$); un
+solo número no puede hacer las dos cosas, y el ajuste queda en
+$T\approx 1$. Se dejó $T=0.93$ en el sistema porque ese era el
+procedimiento acordado antes de ver los números; su efecto es de
+centésimas.
+
+\subsection{Umbral de «desconocida»}
+
+\textbf{Criterio, escrito en el código antes de ver los números.} Cada
+respuesta sobre una señal detectada vale $+1$ si acierta, $-1$ si se
+equivoca y $0$ si dice «desconocida». Se elige el umbral $t$ que maximiza
+la suma en la mitad A, con las probabilidades ya calibradas.
+
+\textbf{Lo que predice la teoría (regla de Chow).} Si la confianza $p$
+está calibrada, responder vale en promedio
+$$
+p\cdot(+1) + (1-p)\cdot(-1) = 2p-1 ,
+$$
+que es positivo solo si $p > 0.5$. Callar vale 0. Entonces conviene
+responder si $p>0.5$ y decir «desconocida» si no: $t^\ast = 0.5$. El
+umbral depende de los costos; con otros costos, por ejemplo si un error
+cuesta el doble, saldría otro valor.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{calibracion_umbral_val_A.png}
+\caption{Aciertos menos errores aceptados en función del umbral, en la
+mitad A de val. El máximo está en 0.51; la regla de Chow predice 0.5.}
+\label{fig:umbral}
+\end{figure}
+
+El máximo quedó en $t = 0.51$ (figura~\ref{fig:umbral}), como predice la
+teoría. Su costo, medido en conjuntos que no participaron del ajuste:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{lrrrrX}
+\toprule
+Conjunto & Rechaza & Errores a «desc.» & Aciertos perdidos & Exactitud en lo aceptado & Con $\EsNo \ge 0$ dB \\
+\midrule
+Val v1, mitad B & 46.5\,\% & 1241 / 1375 & 454 / 2269 & 93.1\,\% & 68.0\,\% $\to$ 93.5\,\%, rechaza 38\,\% \\
+Test            & 47.0\,\% & 2613 / 2887 & 842 / 4463 & 93.0\,\% & 67.5\,\% $\to$ 93.1\,\%, rechaza 38\,\% \\
+Exp6            & 54.7\,\% & 3101 / 3517 & 1007 / 3990 & 87.8\,\% & 58.6\,\% $\to$ 88.0\,\%, rechaza 47\,\% \\
+\bottomrule
+\end{tabularx}
+\caption{Efecto del umbral 0.51. «Errores a desc.»: errores que pasan a
+«desconocida», de todos los errores. La última columna da la exactitud
+sin umbral $\to$ en lo aceptado.}
+\label{tab:umbral}
+\end{table}
+
+Lectura: con el umbral, 9 de cada 10 errores dejan de ser una respuesta
+equivocada, a cambio de perder 1 de cada 5 aciertos. El sistema contesta
+menos de la mitad de las veces, pero cuando contesta acierta el 93\,\%.
+Además, todo el ruido que se cuela por detector y veto (10 en val, 21 en
+test, 13 en exp6) queda bajo el umbral y sale como «desconocida». En el
+canal fuerte (exp6) la exactitud en lo aceptado baja al 88\,\%: un umbral
+fijado en un canal no garantiza la misma exactitud en otro.
+
+\paragraph{Cómo se usa.} \code{analizar(obs, cnn2d, veto=veto,
+temperatura=T, umbral=t)}. En el desafío, \code{desafio/lector.py} lee
+$T$ y $t$ de \code{results/calibracion.json} y la tabla trae dos columnas:
+\emph{Modulación} (la mejor apuesta de la red) y \emph{Con umbral} (la
+misma, o «desconocida»). Así se puede entregar cualquiera de las dos.
+
+% =====================================================================
 \section{Pendientes y trabajo a futuro}
 % =====================================================================
 
 \subsection{Pendientes}
 \begin{itemize}\setlength\itemsep{2pt}
-  \item \textbf{Calibrar la confianza} con \emph{temperature scaling}:
-    hoy el softmax es sobreconfiado.
-  \item \textbf{Fijar en val el umbral de «desconocida»} que el ensayo
-    sugiere (0.5).
+  \item \textbf{Conjuntos de predicción con garantía de cobertura}
+    (\emph{split conformal}, 90\,\%, calibrado en la mitad B de val):
+    en vez de una sola modulación o «desconocida», el sistema daría el
+    conjunto de modulaciones posibles. La sección~\ref{sec:calibracion}
+    muestra por qué hace falta algo más que un solo $T$: la
+    descalibración cambia de signo según la confianza, y empeora en un
+    canal no visto (exp6).
   \item \textbf{Corregir el sobreajuste de la CNN~2D} con \emph{dropout}
     o una capa lineal más pequeña.
   \item \textbf{Medir por qué la CNN~2D confunde ruido con señal}
@@ -1286,6 +1439,10 @@ $1/6$.
     clasifica mejor la modulación, pero sola rechaza el 7.8\,\% de las
     señales; la CNN~1D distingue mejor señal de ruido. Repartir las
     preguntas gana en las dos.
+  \item \textbf{Medir antes de corregir.} Se iba a calibrar un softmax
+    «sobreconfiado»; el diagrama de fiabilidad mostró que ya estaba
+    calibrado ($T = 0.93$). Lo que sí sirvió fue el umbral, y la teoría
+    (regla de Chow) predijo su valor antes de ajustarlo.
   \item \textbf{Se elige con val y con un criterio escrito antes.} Cambiar
     la elección después de ver test volvería optimistas las cifras.
 \end{enumerate}
@@ -1315,6 +1472,7 @@ Archivo & Qué hace \\
 \code{src/evaluacion.py} & Carga de conjuntos, predicción y métricas comunes \\
 \code{src/constelacion.py} & Recuperación de símbolos e imágenes para la CNN 2D \\
 \code{src/entrenar\_cnn2d.py} & Entrenamiento de la CNN 2D \\
+\code{src/calibracion.py} & \emph{Temperature scaling} y umbral de «desconocida», fijados en val \\
 \code{radioml\_tx.grc} / \code{.py} & Transmisor de GNU Radio (No GUI, con parámetros) \\
 \code{generar\_gnuradio.py} & Set de GNU Radio en \code{data/gnuradio/} (Python del sistema) \\
 \code{jetson/} & Paquete e inferencia en la Jetson Nano (pesos en \code{.npz}) \\

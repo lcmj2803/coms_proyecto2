@@ -110,10 +110,11 @@ def tabla_desafio(carpeta):
     pocos archivos y así la tabla nunca queda vieja.
     """
     import math
-    from desafio.lector import cargar_sistema, tabla
+    from desafio.lector import cargar_calibracion, cargar_sistema, tabla
 
     cnn2d, veto = cargar_sistema()
-    T = tabla(carpeta, cnn2d, veto)
+    temperatura, umbral = cargar_calibracion()
+    T = tabla(carpeta, cnn2d, veto, temperatura, umbral)
 
     def nada_si_nan(x):  # pandas guarda "no aplica" como NaN; el chat quiere None
         return None if x is None or (isinstance(x, float) and math.isnan(x)) else x
@@ -130,6 +131,7 @@ def tabla_desafio(carpeta):
             "snr_db": nada_si_nan(f["SNR (dB)"]),
             "clase": nada_si_nan(f["Modulación"]),
             "confianza": nada_si_nan(f["Confianza"]),
+            "con_umbral": nada_si_nan(f["Con umbral"]),
         })
     return filas
 

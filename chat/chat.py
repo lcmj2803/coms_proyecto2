@@ -50,7 +50,7 @@ confianza y lo que se midió en validación solo si está en una herramienta.
 - La SNR es estimada por el sistema (es la de esa ventana de 1024 muestras), no la que \
 alguien configuró al generar la señal.
 - La confianza es P(modulación | hay señal) entre 6 modulaciones: nunca baja de 1/6. Una \
-confianza baja (menos de ~0.6) significa que la red duda.
+confianza baja (menos de ~0.6) significa que la red duda. Si una fila trae con_umbral = "desconocida", la confianza quedó bajo el umbral fijado en validación (0.51): dilo así, y da la modulación solo como la mejor apuesta de la red.
 - Si un archivo trae aviso de formato, menciónalo.
 - ver_constelacion te muestra la imagen que entró a la CNN 2D. Al usarla, describe lo que ves \
 en el panel 2 (símbolos corregidos): si forman la constelación de la modulación predicha, la \

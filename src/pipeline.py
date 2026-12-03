@@ -70,14 +70,29 @@ def entrada_red(obs, cnn):
     return torch.from_numpy(np.ascontiguousarray(lote))
 
 
-def probabilidades(obs, red):
-    """Softmax de una red para una observación: arreglo (7,) en el orden de CLASSES."""
+def logits(obs, red):
+    """Puntuaciones crudas (antes del softmax) de una red: arreglo (7,) en el orden de CLASSES."""
     red.eval()
     with torch.no_grad():
-        return torch.softmax(red(entrada_red(obs, red)), dim=1)[0].numpy()
+        return red(entrada_red(obs, red))[0].numpy().astype(np.float64)
 
 
-def analizar(obs, cnn, umbral=None, veto=None):
+def softmax(z, temperatura=1.0):
+    """softmax(z / T). Restar el máximo no cambia el resultado y evita que exp desborde.
+
+    Entrada: z = [2, 1, 0], T = 1 -> [0.665 0.245 0.090]; T = 2 -> [0.506 0.307 0.186].
+    """
+    a = np.asarray(z, dtype=np.float64) / temperatura
+    e = np.exp(a - a.max())
+    return e / e.sum()
+
+
+def probabilidades(obs, red):
+    """Softmax de una red para una observación: arreglo (7,) en el orden de CLASSES."""
+    return softmax(logits(obs, red))
+
+
+def analizar(obs, cnn, umbral=None, veto=None, temperatura=None):
     """Encadena detección, SNR y la CNN.
 
     obs tiene forma (2, N_SAMPLES). cnn es la red ya cargada: CNN 1D
@@ -96,6 +111,11 @@ def analizar(obs, cnn, umbral=None, veto=None):
     confianza es su probabilidad reescalada para que las 6 sumen 1:
     P(modulación | hay señal). Uso (opción b, 2026-11-28):
     analizar(obs, cnn2d_v1, veto=cnn1d_v2). Sin veto, todo es como antes.
+
+    temperatura (opcional, solo con veto): divide los 6 logits de
+    modulación antes del softmax (temperature scaling). No cambia la
+    clase elegida, solo la confianza. El valor ajustado en val está en
+    results/calibracion.json (src/calibracion.py). Con None, T = 1.
 
     umbral (opcional, entre 0 y 1): si la red elige una modulación con
     confianza menor que umbral, la clase pasa a "desconocida". hay_senal
@@ -120,6 +140,9 @@ def analizar(obs, cnn, umbral=None, veto=None):
 
     snr_db = medir_snr(complejo)
 
+    if temperatura is not None and veto is None:
+        raise ValueError("temperatura se ajustó para el sistema con veto (6 modulaciones).")
+
     if veto is None:
         # Una sola red: elige entre las 7 clases y su "ruido" veta.
         proba = probabilidades(obs, cnn)
@@ -133,13 +156,14 @@ def analizar(obs, cnn, umbral=None, veto=None):
         proba_veto = probabilidades(obs, veto)
         if int(np.argmax(proba_veto)) == I_RUIDO:
             return Resultado(False, None, "ruido", float(proba_veto[I_RUIDO]))
-        # proba[I_MODS] toma las 6 columnas de modulación, sin "ruido".
-        # Entrada: proba = [.1 .5 .1 .1 .1 .0 .1] -> proba_mods = [.1 .5 .1 .1 .1 .0]
-        proba_mods = probabilidades(obs, cnn)[I_MODS]
+        # logits[I_MODS] toma las 6 columnas de modulación, sin "ruido".
+        # El softmax sobre esas 6 es lo mismo que tomar las 6 probabilidades
+        # de las 7 y reescalarlas para que sumen 1: P(modulación | hay señal).
+        # Ej.: proba = [.1 .5 .1 .1 .1 .0 .1] -> .5 / .9 = 0.556.
+        proba_mods = softmax(logits(obs, cnn)[I_MODS], temperatura or 1.0)
         k = int(np.argmax(proba_mods))
         clase = MODULACIONES[k]
-        # Reescalar: .5 / (.1+.5+.1+.1+.1+.0) = .5 / .9 = 0.556
-        confianza = float(proba_mods[k] / proba_mods.sum())
+        confianza = float(proba_mods[k])
 
     if umbral is not None and confianza < umbral:
         clase = DESCONOCIDA

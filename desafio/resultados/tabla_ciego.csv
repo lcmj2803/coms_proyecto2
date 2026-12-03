@@ -1,26 +1,26 @@
-Señal,Formato,Aviso,Detectada,SNR (dB),Modulación,Confianza
-senal_01.npy,"(2, 1024) float32",,No,,ruido,
-senal_02.npy,"(2, 1024) float32",,No,,ruido,
-senal_03.npy,"(2, 1024) float32",,Sí,9.4,16APSK,0.612
-senal_04.npy,"(2, 1024) float32",,Sí,23.8,QPSK,1.0
-senal_05.npy,"(2, 1024) float32",,No,,ruido,
-senal_06.npy,"(2, 1024) float32",,Sí,1.5,QPSK,0.333
-senal_07.npy,"(2, 2048) float32",2048 muestras: se analizó solo la primera ventana de 1024 (caben 2),Sí,-0.8,16APSK,0.235
-senal_08.npy,"(2, 1024) float32",,Sí,10.4,64QAM,0.388
-senal_09.npy,"(2, 1024) float32",,No,,ruido,
-senal_10.npy,"(2, 1024) float32",,Sí,0.1,16QAM,0.22
-senal_11.npy,"(2, 1024) float32",,Sí,0.6,16QAM,0.29
-senal_12.npy,"(2, 1024) float32",,No,,ruido,
-senal_13.npy,"(2, 1024) float32",,Sí,15.1,64QAM,0.429
-senal_14.npy,"(2, 1024) float32",,Sí,0.3,16QAM,0.232
-senal_15.npy,"(1024,) complex64",venía complejo: se separó en I y Q,Sí,17.9,QPSK,1.0
-senal_16.npy,"(2, 1024) float32",,Sí,-1.5,BPSK,0.805
-senal_17.npy,"(2, 1024) float32",,Sí,2.5,BPSK,0.968
-senal_18.npy,"(1024, 2) float32","venía (1024, 2): se transpuso",Sí,5.9,8PSK,0.923
-senal_19.npy,"(2, 1024) float32",,No,,ruido,
-senal_20.npy,"(2, 1024) float32",,Sí,12.4,16APSK,0.342
-senal_21.npy,"(2, 1024) float32",,Sí,7.7,BPSK,1.0
-senal_22.npy,"(2, 1024) float32",,Sí,8.7,8PSK,0.573
-senal_23.cfile,"(1024,) complex64",venía complejo: se separó en I y Q,Sí,1.8,BPSK,0.788
-senal_24.npy,"(2, 1024) float32",,Sí,17.5,16APSK,1.0
-senal_25.npy,"(2, 1024) float32",,No,,ruido,
+Señal,Formato,Aviso,Detectada,SNR (dB),Modulación,Confianza,Con umbral
+senal_01.npy,"(2, 1024) float32",,No,,ruido,,ruido
+senal_02.npy,"(2, 1024) float32",,No,,ruido,,ruido
+senal_03.npy,"(2, 1024) float32",,Sí,9.4,16APSK,0.638,16APSK
+senal_04.npy,"(2, 1024) float32",,Sí,23.8,QPSK,1.0,QPSK
+senal_05.npy,"(2, 1024) float32",,No,,ruido,,ruido
+senal_06.npy,"(2, 1024) float32",,Sí,1.5,QPSK,0.347,desconocida
+senal_07.npy,"(2, 2048) float32",2048 muestras: se analizó solo la primera ventana de 1024 (caben 2),Sí,-0.8,16APSK,0.24,desconocida
+senal_08.npy,"(2, 1024) float32",,Sí,10.4,64QAM,0.406,desconocida
+senal_09.npy,"(2, 1024) float32",,No,,ruido,,ruido
+senal_10.npy,"(2, 1024) float32",,Sí,0.1,16QAM,0.224,desconocida
+senal_11.npy,"(2, 1024) float32",,Sí,0.6,16QAM,0.299,desconocida
+senal_12.npy,"(2, 1024) float32",,No,,ruido,,ruido
+senal_13.npy,"(2, 1024) float32",,Sí,15.1,64QAM,0.446,desconocida
+senal_14.npy,"(2, 1024) float32",,Sí,0.3,16QAM,0.237,desconocida
+senal_15.npy,"(1024,) complex64",venía complejo: se separó en I y Q,Sí,17.9,QPSK,1.0,QPSK
+senal_16.npy,"(2, 1024) float32",,Sí,-1.5,BPSK,0.836,BPSK
+senal_17.npy,"(2, 1024) float32",,Sí,2.5,BPSK,0.978,BPSK
+senal_18.npy,"(1024, 2) float32","venía (1024, 2): se transpuso",Sí,5.9,8PSK,0.941,8PSK
+senal_19.npy,"(2, 1024) float32",,No,,ruido,,ruido
+senal_20.npy,"(2, 1024) float32",,Sí,12.4,16APSK,0.352,desconocida
+senal_21.npy,"(2, 1024) float32",,Sí,7.7,BPSK,1.0,BPSK
+senal_22.npy,"(2, 1024) float32",,Sí,8.7,8PSK,0.601,8PSK
+senal_23.cfile,"(1024,) complex64",venía complejo: se separó en I y Q,Sí,1.8,BPSK,0.821,BPSK
+senal_24.npy,"(2, 1024) float32",,Sí,17.5,16APSK,1.0,16APSK
+senal_25.npy,"(2, 1024) float32",,No,,ruido,,ruido

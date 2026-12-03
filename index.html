@@ -1319,35 +1319,35 @@ def imagen_constelacion(obs, bins=N_BINS, rango=RANGO_IMAGEN):
   </div>
   <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>Señal</th><th>Detectada</th><th class="n">SNR (dB)</th><th>Modulación</th><th class="n">Confianza</th><th>Aviso</th></tr></thead>
+          <thead><tr><th>Señal</th><th>Detectada</th><th class="n">SNR (dB)</th><th>Modulación</th><th class="n">Confianza</th><th>Con umbral</th><th>Aviso</th></tr></thead>
           <tbody>
-            <tr><td><code>senal_01.npy</code></td><td>No</td><td class="n">—</td><td>ruido</td><td class="n">—</td><td></td></tr>
-            <tr><td><code>senal_02.npy</code></td><td>No</td><td class="n">—</td><td>ruido</td><td class="n">—</td><td></td></tr>
-            <tr><td><code>senal_03.npy</code></td><td>Sí</td><td class="n">9.4</td><td>16APSK</td><td class="n">0.612</td><td></td></tr>
-            <tr><td><code>senal_04.npy</code></td><td>Sí</td><td class="n">23.8</td><td>QPSK</td><td class="n">1.0</td><td></td></tr>
-            <tr><td><code>senal_05.npy</code></td><td>No</td><td class="n">—</td><td>ruido</td><td class="n">—</td><td></td></tr>
-            <tr><td><code>senal_06.npy</code></td><td>Sí</td><td class="n">1.5</td><td>QPSK</td><td class="n">0.333</td><td></td></tr>
-            <tr><td><code>senal_07.npy</code></td><td>Sí</td><td class="n">-0.8</td><td>16APSK</td><td class="n">0.235</td><td class="warn">2048 muestras: se analizó solo la primera ventana de 1024 (caben 2)</td></tr>
-            <tr><td><code>senal_08.npy</code></td><td>Sí</td><td class="n">10.4</td><td>64QAM</td><td class="n">0.388</td><td></td></tr>
-            <tr><td><code>senal_09.npy</code></td><td>No</td><td class="n">—</td><td>ruido</td><td class="n">—</td><td></td></tr>
-            <tr><td><code>senal_10.npy</code></td><td>Sí</td><td class="n">0.1</td><td>16QAM</td><td class="n">0.22</td><td></td></tr>
-            <tr><td><code>senal_11.npy</code></td><td>Sí</td><td class="n">0.6</td><td>16QAM</td><td class="n">0.29</td><td></td></tr>
-            <tr><td><code>senal_12.npy</code></td><td>No</td><td class="n">—</td><td>ruido</td><td class="n">—</td><td></td></tr>
-            <tr><td><code>senal_13.npy</code></td><td>Sí</td><td class="n">15.1</td><td>64QAM</td><td class="n">0.429</td><td></td></tr>
-            <tr><td><code>senal_14.npy</code></td><td>Sí</td><td class="n">0.3</td><td>16QAM</td><td class="n">0.232</td><td></td></tr>
-            <tr><td><code>senal_15.npy</code></td><td>Sí</td><td class="n">17.9</td><td>QPSK</td><td class="n">1.0</td><td class="warn">venía complejo: se separó en I y Q</td></tr>
-            <tr><td><code>senal_16.npy</code></td><td>Sí</td><td class="n">-1.5</td><td>BPSK</td><td class="n">0.805</td><td></td></tr>
-            <tr><td><code>senal_17.npy</code></td><td>Sí</td><td class="n">2.5</td><td>BPSK</td><td class="n">0.968</td><td></td></tr>
-            <tr><td><code>senal_18.npy</code></td><td>Sí</td><td class="n">5.9</td><td>8PSK</td><td class="n">0.923</td><td class="warn">venía (1024, 2): se transpuso</td></tr>
-            <tr><td><code>senal_19.npy</code></td><td>No</td><td class="n">—</td><td>ruido</td><td class="n">—</td><td></td></tr>
-            <tr><td><code>senal_20.npy</code></td><td>Sí</td><td class="n">12.4</td><td>16APSK</td><td class="n">0.342</td><td></td></tr>
-            <tr><td><code>senal_21.npy</code></td><td>Sí</td><td class="n">7.7</td><td>BPSK</td><td class="n">1.0</td><td></td></tr>
-            <tr><td><code>senal_22.npy</code></td><td>Sí</td><td class="n">8.7</td><td>8PSK</td><td class="n">0.573</td><td></td></tr>
-            <tr><td><code>senal_23.cfile</code></td><td>Sí</td><td class="n">1.8</td><td>BPSK</td><td class="n">0.788</td><td class="warn">venía complejo: se separó en I y Q</td></tr>
-            <tr><td><code>senal_24.npy</code></td><td>Sí</td><td class="n">17.5</td><td>16APSK</td><td class="n">1.0</td><td></td></tr>
-            <tr><td><code>senal_25.npy</code></td><td>No</td><td class="n">—</td><td>ruido</td><td class="n">—</td><td></td></tr>
+            <tr><td><code>senal_01.npy</code></td><td>No</td><td class="n">—</td><td>ruido</td><td class="n">—</td><td>ruido</td><td></td></tr>
+            <tr><td><code>senal_02.npy</code></td><td>No</td><td class="n">—</td><td>ruido</td><td class="n">—</td><td>ruido</td><td></td></tr>
+            <tr><td><code>senal_03.npy</code></td><td>Sí</td><td class="n">9.4</td><td>16APSK</td><td class="n">0.638</td><td>16APSK</td><td></td></tr>
+            <tr><td><code>senal_04.npy</code></td><td>Sí</td><td class="n">23.8</td><td>QPSK</td><td class="n">1.0</td><td>QPSK</td><td></td></tr>
+            <tr><td><code>senal_05.npy</code></td><td>No</td><td class="n">—</td><td>ruido</td><td class="n">—</td><td>ruido</td><td></td></tr>
+            <tr><td><code>senal_06.npy</code></td><td>Sí</td><td class="n">1.5</td><td>QPSK</td><td class="n">0.347</td><td><i>desconocida</i></td><td></td></tr>
+            <tr><td><code>senal_07.npy</code></td><td>Sí</td><td class="n">-0.8</td><td>16APSK</td><td class="n">0.24</td><td><i>desconocida</i></td><td class="warn">2048 muestras: se analizó solo la primera ventana de 1024 (caben 2)</td></tr>
+            <tr><td><code>senal_08.npy</code></td><td>Sí</td><td class="n">10.4</td><td>64QAM</td><td class="n">0.406</td><td><i>desconocida</i></td><td></td></tr>
+            <tr><td><code>senal_09.npy</code></td><td>No</td><td class="n">—</td><td>ruido</td><td class="n">—</td><td>ruido</td><td></td></tr>
+            <tr><td><code>senal_10.npy</code></td><td>Sí</td><td class="n">0.1</td><td>16QAM</td><td class="n">0.224</td><td><i>desconocida</i></td><td></td></tr>
+            <tr><td><code>senal_11.npy</code></td><td>Sí</td><td class="n">0.6</td><td>16QAM</td><td class="n">0.299</td><td><i>desconocida</i></td><td></td></tr>
+            <tr><td><code>senal_12.npy</code></td><td>No</td><td class="n">—</td><td>ruido</td><td class="n">—</td><td>ruido</td><td></td></tr>
+            <tr><td><code>senal_13.npy</code></td><td>Sí</td><td class="n">15.1</td><td>64QAM</td><td class="n">0.446</td><td><i>desconocida</i></td><td></td></tr>
+            <tr><td><code>senal_14.npy</code></td><td>Sí</td><td class="n">0.3</td><td>16QAM</td><td class="n">0.237</td><td><i>desconocida</i></td><td></td></tr>
+            <tr><td><code>senal_15.npy</code></td><td>Sí</td><td class="n">17.9</td><td>QPSK</td><td class="n">1.0</td><td>QPSK</td><td class="warn">venía complejo: se separó en I y Q</td></tr>
+            <tr><td><code>senal_16.npy</code></td><td>Sí</td><td class="n">-1.5</td><td>BPSK</td><td class="n">0.836</td><td>BPSK</td><td></td></tr>
+            <tr><td><code>senal_17.npy</code></td><td>Sí</td><td class="n">2.5</td><td>BPSK</td><td class="n">0.978</td><td>BPSK</td><td></td></tr>
+            <tr><td><code>senal_18.npy</code></td><td>Sí</td><td class="n">5.9</td><td>8PSK</td><td class="n">0.941</td><td>8PSK</td><td class="warn">venía (1024, 2): se transpuso</td></tr>
+            <tr><td><code>senal_19.npy</code></td><td>No</td><td class="n">—</td><td>ruido</td><td class="n">—</td><td>ruido</td><td></td></tr>
+            <tr><td><code>senal_20.npy</code></td><td>Sí</td><td class="n">12.4</td><td>16APSK</td><td class="n">0.352</td><td><i>desconocida</i></td><td></td></tr>
+            <tr><td><code>senal_21.npy</code></td><td>Sí</td><td class="n">7.7</td><td>BPSK</td><td class="n">1.0</td><td>BPSK</td><td></td></tr>
+            <tr><td><code>senal_22.npy</code></td><td>Sí</td><td class="n">8.7</td><td>8PSK</td><td class="n">0.601</td><td>8PSK</td><td></td></tr>
+            <tr><td><code>senal_23.cfile</code></td><td>Sí</td><td class="n">1.8</td><td>BPSK</td><td class="n">0.821</td><td>BPSK</td><td class="warn">venía complejo: se separó en I y Q</td></tr>
+            <tr><td><code>senal_24.npy</code></td><td>Sí</td><td class="n">17.5</td><td>16APSK</td><td class="n">1.0</td><td>16APSK</td><td></td></tr>
+            <tr><td><code>senal_25.npy</code></td><td>No</td><td class="n">—</td><td>ruido</td><td class="n">—</td><td>ruido</td><td></td></tr>
           </tbody>
-          <caption><code>desafio/resultados/tabla_ciego.csv</code>, sin mirar las respuestas. La confianza es P(modulación | hay señal) entre 6 modulaciones: nunca baja de 1/6. Vacía = el detector no vio señal y las redes no corrieron.</caption>
+          <caption><code>desafio/resultados/tabla_ciego.csv</code>, sin mirar las respuestas. La confianza es P(modulación | hay señal) entre 6 modulaciones, con la temperatura T = 0.93 ajustada en val: nunca baja de 1/6. Vacía = el detector no vio señal y las redes no corrieron. «Con umbral»: la misma modulación, o «desconocida» si la confianza queda bajo 0.51 (umbral fijado en val, no en estos archivos).</caption>
         </table>
       </div>
   <div class="gallery">
@@ -1357,7 +1357,7 @@ def imagen_constelacion(obs, bins=N_BINS, rango=RANGO_IMAGEN):
       </figure>
       <figure>
         <a class="img" href="desafio/resultados/confianza_vs_acierto.png"><img src="desafio/resultados/confianza_vs_acierto.png" alt="Confianza de la CNN 2D en las señales bien y mal clasificadas" loading="lazy"></a>
-        <figcaption>Con un umbral de 0.5, 7 de los 8 errores pasarían a «dudosa» a costa de 1 de los 10 aciertos.</figcaption>
+        <figcaption>La línea roja es el umbral fijado en val (0.51). Con él, 7 de los 8 errores pasan a «desconocida» a costa de 1 de los 10 aciertos.</figcaption>
       </figure>
   </div>
   <div class="gallery">
@@ -1371,6 +1371,25 @@ def imagen_constelacion(obs, bins=N_BINS, rango=RANGO_IMAGEN):
       </figure>
   </div>
   <p class="note"><b>25 archivos no miden la exactitud:</b> cada uno vale 4 puntos. Esto ensaya el procedimiento. Lo que el archivo no dice (sps, filtro, f<sub>s</sub>) lo tiene que dar el profesor: si no es sps = 8, la red ve otra constelación aunque el formato esté bien.</p>
+
+  <h3 id="calibracion">Calibración de la confianza</h3>
+  <p>Una confianza sirve si está <b>calibrada</b>: de las respuestas dadas con 0.8, deben acertar cerca del 80 %. Con <code>src/calibracion.py</code>, la mitad A de val v1 ajusta y la mitad B solo mide; test y exp6 no se usan para ajustar.</p>
+  <div class="facts">
+    <span class="fact"><i>temperature scaling</i>: <b>T = 0.93</b> · el softmax ya estaba calibrado (ECE 0.026 en val B)</span>
+    <span class="fact">umbral de «desconocida»: <b>0.51</b> (la regla de Chow predice 0.5)</span>
+    <span class="fact">test con umbral: <b>93 %</b> de acierto en lo que responde · 9 de cada 10 errores pasan a «desconocida» · se pierde 1 de cada 5 aciertos</span>
+  </div>
+  <div class="gallery">
+      <figure>
+        <a class="img" href="figs/calibracion/fiabilidad_val_B.png"><img src="figs/calibracion/fiabilidad_val_B.png" alt="Diagrama de fiabilidad en la mitad B de val" loading="lazy"></a>
+        <figcaption>Diagrama de fiabilidad (val, mitad B). La red está algo sobreconfiada bajo 0.5 y subconfiada entre 0.6 y 0.9. Un solo T no puede corregir los dos lados, y por eso queda en ≈ 1.</figcaption>
+      </figure>
+      <figure>
+        <a class="img" href="figs/calibracion/umbral_val_A.png"><img src="figs/calibracion/umbral_val_A.png" alt="Aciertos menos errores según el umbral" loading="lazy"></a>
+        <figcaption>Criterio escrito antes de ver los números: +1 por acierto, −1 por error, 0 por «desconocida». Si p está calibrada, responder vale 2p − 1, que es mayor que 0 solo cuando p &gt; 0.5. El máximo quedó en 0.51.</figcaption>
+      </figure>
+  </div>
+  <p class="note"><b>El costo:</b> con el umbral, el sistema contesta en menos de la mitad de las señales detectadas, pero acierta el 93 % de lo que contesta (test). En el canal fuerte (exp6) baja al 88 %: un umbral fijado en un canal no garantiza lo mismo en otro. Todo el ruido que se cuela por el detector y el veto queda bajo el umbral.</p>
 
   <h3 id="harness">El harness: Claude consulta la tabla, no las señales</h3>
   <div class="body">

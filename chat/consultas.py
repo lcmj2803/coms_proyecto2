@@ -49,6 +49,8 @@ def analizar_senal(tabla, indice):
         "snr_db_estimado": _redondear(fila["snr_db"], 1),
         "clase": fila["clase"],
         "confianza": _redondear(fila["confianza"], 3),
+        # Solo existe en las tablas del desafío (desafio/lector.py).
+        **({"con_umbral": fila["con_umbral"]} if "con_umbral" in fila else {}),
         "motivo": motivo(fila),
     }
 
