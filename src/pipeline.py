@@ -109,8 +109,11 @@ def analizar(obs, cnn, umbral=None, veto=None, temperatura=None):
     a False y la confianza es la de "ruido" según veto (cnn no corre).
     Si no, cnn elige la mejor de las 6 modulaciones (nunca "ruido") y la
     confianza es su probabilidad reescalada para que las 6 sumen 1:
-    P(modulación | hay señal). Uso (opción b, 2026-11-28):
-    analizar(obs, cnn2d_v1, veto=cnn1d_v2). Sin veto, todo es como antes.
+    P(modulación | hay señal). Sistema elegido con val (el que cargan
+    desafio/lector.py cargar_sistema() y el chat):
+    analizar(obs, cnn2d_v1, veto=cnn1d_v1). La opción b del 2026-11-28
+    usaba veto=cnn1d_v2; empató a menos de 1 punto y no se eligió
+    (results/v2_seleccion_val.json). Sin veto, todo es como antes.
 
     temperatura (opcional, solo con veto): divide los 6 logits de
     modulación antes del softmax (temperature scaling). No cambia la
